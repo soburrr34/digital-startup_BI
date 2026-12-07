@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Movie;
 use App\Models\Review;
+use App\Models\VideoDownload;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,6 +32,12 @@ class MovieController extends Controller
         if ($request->boolean('featured')) {
             $query->where('is_featured', true);
         }
+
+        // Hanya tampilkan film yang statusnya disetujui/published atau film bawaan sistem
+        $query->where(function ($builder) {
+            $builder->where('status', 'published')
+                ->orWhereNull('status');
+        });
 
         $movies = $query->orderByDesc('is_featured')->orderByDesc('created_at')->get();
 
@@ -66,6 +74,66 @@ class MovieController extends Controller
     public function genres(): JsonResponse
     {
         return response()->json(Movie::query()->select('genre')->distinct()->orderBy('genre')->pluck('genre'));
+    }
+
+    public function recordDownload(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            // Nullable agar film dari fallback/frontend lama tetap bisa dicatat.
+            'movie_id' => ['nullable', 'integer'],
+            'movie_title' => ['required', 'string', 'max:180'],
+            'user_name' => [$request->user() ? 'nullable' : 'required', 'string', 'max:100'],
+            'user_email' => [$request->user() ? 'nullable' : 'required', 'email', 'max:150'],
+        ]);
+
+        // Login email memakai user dari token. Akun Google frontend/demo belum
+        // memiliki token Sanctum, jadi identitasnya dibuatkan user biasa di server.
+        $downloadUser = $request->user();
+        if (!$downloadUser) {
+            $downloadUser = User::firstOrCreate(
+                ['email' => strtolower($validated['user_email'])],
+                [
+                    'name' => $validated['user_name'],
+                    'password' => bin2hex(random_bytes(24)),
+                    'role' => 'user',
+                ]
+            );
+        }
+
+        $movie = $validated['movie_id']
+            ? Movie::find($validated['movie_id'])
+            : null;
+        $movieId = $movie?->id;
+        if (!$movieId) {
+            $movieId = Movie::where('title', $validated['movie_title'])->value('id');
+        }
+
+        $download = VideoDownload::updateOrCreate(
+            ['user_id' => $downloadUser->id, 'movie_id' => $movieId],
+            ['movie_title' => $validated['movie_title'], 'downloaded_at' => now()]
+        );
+
+        return response()->json(['message' => 'Unduhan tercatat.', 'downloaded_at' => $download->downloaded_at]);
+    }
+
+    public function adminDownloads(): JsonResponse
+    {
+        $downloads = VideoDownload::with(['user:id,name,email'])
+            ->orderByDesc('downloaded_at')
+            ->get()
+            ->map(fn (VideoDownload $download) => [
+                'id' => $download->id,
+                'movie_id' => $download->movie_id,
+                'movie_title' => $download->movie_title,
+                'downloaded_at' => $download->downloaded_at?->toIso8601String(),
+                'user' => [
+                    'id' => $download->user?->id,
+                    'name' => $download->user?->name,
+                    'email' => $download->user?->email,
+                ],
+            ]);
+
+        return response()->json($downloads->values());
     }
 
     public function reviews(Movie $movie): JsonResponse
@@ -108,6 +176,85 @@ class MovieController extends Controller
         return response()->json(['message' => 'Ulasan berhasil dihapus.']);
     }
 
+    public function adminSubmissions(Request $request): JsonResponse
+    {
+        $submissions = Movie::with('user:id,name,email')
+            ->whereNotNull('user_id')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return response()->json($submissions->map(fn (Movie $m) => $m->toFrontendArray())->values());
+    }
+
+    public function approveSubmission(Request $request, Movie $movie): JsonResponse
+    {
+        $movie->update([
+            'status' => 'published',
+            'rejection_reason' => null,
+        ]);
+
+        return response()->json([
+            'message' => "Film '{$movie->title}' berhasil disetujui dan sekarang tayang di katalog publik.",
+            'movie' => $movie->fresh()->toFrontendArray(),
+        ]);
+    }
+
+    public function rejectSubmission(Request $request, Movie $movie): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $movie->update([
+            'status' => 'rejected',
+            'rejection_reason' => $validated['reason'],
+        ]);
+
+        return response()->json([
+            'message' => "Pengajuan film '{$movie->title}' telah ditolak.",
+            'movie' => $movie->fresh()->toFrontendArray(),
+        ]);
+    }
+
+    public function uploadVideo(Request $request): JsonResponse
+    {
+        $request->validate([
+            'video' => ['required', 'file', 'max:512000'],
+        ]);
+
+        $file = $request->file('video');
+        $extension = $file->getClientOriginalExtension() ?: 'mp4';
+        $filename = time() . '_' . preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file->getClientOriginalName());
+
+        $destination = public_path('videos/uploads');
+        if (!file_exists($destination)) {
+            mkdir($destination, 0777, true);
+        }
+        $file->move($destination, $filename);
+
+        $rootDest = base_path('../public/videos/uploads');
+        if (!file_exists($rootDest)) {
+            @mkdir($rootDest, 0777, true);
+        }
+        @copy($destination . '/' . $filename, $rootDest . '/' . $filename);
+
+        $frontendDest = base_path('../frontend/public/videos/uploads');
+        if (!file_exists($frontendDest)) {
+            @mkdir($frontendDest, 0777, true);
+        }
+        @copy($destination . '/' . $filename, $frontendDest . '/' . $filename);
+
+        $url = '/videos/uploads/' . $filename;
+
+        return response()->json([
+            'message' => 'Video film asli berhasil diunggah.',
+            'url' => $url,
+            'absolute_url' => url('videos/uploads/' . $filename),
+            'filename' => $filename,
+            'size' => file_exists($destination . '/' . $filename) ? filesize($destination . '/' . $filename) : 0,
+        ]);
+    }
+
     private function rules(?Movie $movie = null): array
     {
         return [
@@ -119,7 +266,8 @@ class MovieController extends Controller
             'category' => ['nullable', Rule::in(['Trending', 'Popular', 'New'])],
             'image_url' => ['nullable', 'url', 'max:2048'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'video_url' => ['nullable', 'url', 'max:2048'],
+            'video_url' => ['nullable', 'string', 'max:2048'],
+            'trailer_url' => ['nullable', 'string', 'max:2048'],
             'is_featured' => ['sometimes', 'boolean'],
         ];
     }
