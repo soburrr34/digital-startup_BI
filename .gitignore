@@ -1,0 +1,10 @@
+node_modules/
+.runtime-logs/
+scratch/
+public/videos/uploads/
+frontend/public/videos/uploads/
+backend/public/videos/uploads/
+dist/videos/uploads/
+frontend/dist/videos/uploads/
+.env
+*.log

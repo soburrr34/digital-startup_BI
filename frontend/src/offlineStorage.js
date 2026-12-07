@@ -1,6 +1,6 @@
 // IndexedDB storage manager for offline video playback
 const DB_NAME = 'NontonSantuyy_OfflineDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'offline_videos';
 
 function openDB() {
@@ -14,10 +14,12 @@ function openDB() {
 
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: 'movieId' });
-        store.createIndex('downloadedAt', 'downloadedAt', { unique: false });
-      }
+      // Versi pertama menyimpan berdasarkan movieId saja dan dapat terbaca akun lain.
+      // Hapus store lama agar tidak ada data lintas akun yang terbawa ke versi baru.
+      if (db.objectStoreNames.contains(STORE_NAME)) db.deleteObjectStore(STORE_NAME);
+      const store = db.createObjectStore(STORE_NAME, { keyPath: 'storageKey' });
+      store.createIndex('userId', 'userId', { unique: false });
+      store.createIndex('downloadedAt', 'downloadedAt', { unique: false });
     };
 
     request.onsuccess = () => resolve(request.result);
@@ -25,13 +27,16 @@ function openDB() {
   });
 }
 
-export async function saveOfflineVideo(movie, blob) {
+export async function saveOfflineVideo(movie, blob, userId) {
+  if (!userId) throw new Error('Akun harus masuk untuk menyimpan video offline.');
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
 
     const record = {
+      storageKey: `${userId}:${movie.id}`,
+      userId: String(userId),
       movieId: String(movie.id),
       title: movie.title,
       genre: movie.genre || 'Film',
@@ -53,14 +58,15 @@ export async function saveOfflineVideo(movie, blob) {
   });
 }
 
-export async function getOfflineVideos() {
+export async function getOfflineVideos(userId) {
+  if (!userId) return [];
   try {
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
-      const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
+      const req = store.index('userId').getAll(String(userId));
+      req.onsuccess = () => resolve((req.result || []).sort((a, b) => new Date(b.downloadedAt) - new Date(a.downloadedAt)));
       req.onerror = () => reject(req.error);
     });
   } catch (err) {
@@ -69,13 +75,14 @@ export async function getOfflineVideos() {
   }
 }
 
-export async function getOfflineVideo(movieId) {
+export async function getOfflineVideo(userId, movieId) {
+  if (!userId) return null;
   try {
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
-      const req = store.get(String(movieId));
+      const req = store.get(`${userId}:${movieId}`);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
     });
@@ -85,12 +92,13 @@ export async function getOfflineVideo(movieId) {
   }
 }
 
-export async function deleteOfflineVideo(movieId) {
+export async function deleteOfflineVideo(userId, movieId) {
+  if (!userId) return false;
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
-    const req = store.delete(String(movieId));
+    const req = store.delete(`${userId}:${movieId}`);
     req.onsuccess = () => resolve(true);
     req.onerror = () => reject(req.error);
   });
