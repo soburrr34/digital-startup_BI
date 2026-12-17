@@ -1192,13 +1192,47 @@ a { color: inherit; text-decoration: none; }
 }
 
 .modal-art {
-  height: 270px;
+  width: 100%;
+  height: clamp(270px, 42vw, 380px);
   background-size: cover;
   background-position: center;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background-color: #0d1a26;
+  overflow: hidden;
+}
+
+.video-manual-play-overlay {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(12, 24, 36, 0.85);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.video-manual-play-overlay:hover {
+  transform: scale(1.04);
+  background: var(--gold);
+  color: #0b1723;
+  border-color: var(--gold);
 }
 
 .modal-video {
@@ -1514,6 +1548,20 @@ a { color: inherit; text-decoration: none; }
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
+}
+
+.google-account-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .google-account-info strong { display: block; font-size: 13px; color: #f0f4f8; }

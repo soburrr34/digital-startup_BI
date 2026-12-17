@@ -31,7 +31,7 @@ class CreatorController extends Controller
             'year' => ['required', 'integer', 'min:1888', 'max:2100'],
             'duration' => ['nullable', 'string', 'max:40'],
             'category' => ['nullable', Rule::in(['Trending', 'Popular', 'New'])],
-            'image_url' => ['nullable', 'url', 'max:2048'],
+            'image_url' => ['nullable', 'string', 'max:2048'],
             'description' => ['nullable', 'string', 'max:5000'],
             'video_url' => ['nullable', 'string', 'max:2048'],
             'trailer_url' => ['nullable', 'string', 'max:2048'],
@@ -51,7 +51,7 @@ class CreatorController extends Controller
             'payment_amount' => 50000,
             'image_url' => $validated['image_url'] ?? '',
             'description' => $validated['description'] ?? 'Belum ada sinopsis.',
-            'video_url' => $validated['video_url'] ?? '/videos/sample.mp4',
+            'video_url' => Movie::sanitizeVideoUrl($validated['video_url'] ?? null),
             'trailer_url' => $validated['trailer_url'] ?? null,
             'is_featured' => false,
         ]);
@@ -78,11 +78,16 @@ class CreatorController extends Controller
             'genre' => ['required', 'string', 'max:80'],
             'year' => ['required', 'integer', 'min:1888', 'max:2100'],
             'duration' => ['nullable', 'string', 'max:40'],
-            'image_url' => ['nullable', 'url', 'max:2048'],
+            'image_url' => ['nullable', 'string', 'max:2048'],
             'description' => ['nullable', 'string', 'max:5000'],
             'video_url' => ['nullable', 'string', 'max:2048'],
             'trailer_url' => ['nullable', 'string', 'max:2048'],
         ]);
+
+        $rawVideoUrl = trim((string) ($validated['video_url'] ?? ''));
+        $nextVideoUrl = ($rawVideoUrl !== '' && !str_starts_with(strtolower($rawVideoUrl), 'blob:'))
+            ? Movie::sanitizeVideoUrl($rawVideoUrl)
+            : Movie::sanitizeVideoUrl($movie->video_url);
 
         $updateData = [
             'title' => $validated['title'],
@@ -91,7 +96,7 @@ class CreatorController extends Controller
             'duration' => $validated['duration'] ?? $movie->duration,
             'image_url' => $validated['image_url'] ?? $movie->image_url,
             'description' => $validated['description'] ?? $movie->description,
-            'video_url' => $validated['video_url'] ?? $movie->video_url,
+            'video_url' => $nextVideoUrl,
             'trailer_url' => $validated['trailer_url'] ?? $movie->trailer_url,
         ];
 
@@ -133,6 +138,18 @@ class CreatorController extends Controller
             'message' => 'Pembayaran berhasil dikonfirmasi! Film sekarang menunggu persetujuan (approval) dari admin.',
             'movie' => $movie->fresh()->toFrontendArray(),
         ]);
+    }
+
+    public function destroy(Request $request, Movie $movie): JsonResponse
+    {
+        $user = $request->user();
+        if ($movie->user_id !== $user->id && $user->role !== 'admin') {
+            return response()->json(['message' => 'Anda tidak memiliki izin menghapus film ini.'], 403);
+        }
+
+        $movie->delete();
+
+        return response()->json(['message' => 'Pengajuan film berhasil dihapus.']);
     }
 
     public function profile(Request $request): JsonResponse
