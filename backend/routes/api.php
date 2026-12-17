@@ -31,6 +31,7 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/downloads', [MovieController::class, 'recordDownload']);
 Route::post('/upload/video', [MovieController::class, 'uploadVideo']);
+Route::get('/videos/{path}', [MovieController::class, 'streamVideo'])->where('path', '.*');
 
 // Authenticated User & Creator Endpoints
 Route::middleware('auth:sanctum')->group(function () {
@@ -41,6 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/creator/movies', [CreatorController::class, 'movies']);
     Route::post('/creator/movies', [CreatorController::class, 'store']);
     Route::put('/creator/movies/{movie}', [CreatorController::class, 'update']);
+    Route::delete('/creator/movies/{movie}', [CreatorController::class, 'destroy']);
     Route::post('/creator/movies/{movie}/pay', [CreatorController::class, 'pay']);
     Route::post('/creator/profile', [CreatorController::class, 'profile']);
 });

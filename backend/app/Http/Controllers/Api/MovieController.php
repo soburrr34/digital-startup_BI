@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 class MovieController extends Controller
 {
@@ -52,6 +53,7 @@ class MovieController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate($this->rules());
+        $validated['video_url'] = Movie::sanitizeVideoUrl($validated['video_url'] ?? null);
         $movie = Movie::create($validated);
 
         return response()->json($movie->toFrontendArray(), 201);
@@ -60,6 +62,12 @@ class MovieController extends Controller
     public function update(Request $request, Movie $movie): JsonResponse
     {
         $validated = $request->validate($this->rules($movie));
+        if (array_key_exists('video_url', $validated)) {
+            $rawVideoUrl = trim((string) ($validated['video_url'] ?? ''));
+            $validated['video_url'] = ($rawVideoUrl !== '' && !str_starts_with(strtolower($rawVideoUrl), 'blob:'))
+                ? Movie::sanitizeVideoUrl($rawVideoUrl)
+                : Movie::sanitizeVideoUrl($movie->video_url);
+        }
         $movie->update($validated);
 
         return response()->json($movie->fresh()->toFrontendArray());
@@ -180,6 +188,7 @@ class MovieController extends Controller
     {
         $submissions = Movie::with('user:id,name,email')
             ->whereNotNull('user_id')
+            ->orderByDesc('updated_at')
             ->orderByDesc('created_at')
             ->get();
 
@@ -219,12 +228,20 @@ class MovieController extends Controller
     public function uploadVideo(Request $request): JsonResponse
     {
         $request->validate([
-            'video' => ['required', 'file', 'max:512000'],
+            'video' => ['required', 'file', 'max:2097152'],
         ]);
 
         $file = $request->file('video');
-        $extension = $file->getClientOriginalExtension() ?: 'mp4';
-        $filename = time() . '_' . preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file->getClientOriginalName());
+        $extension = strtolower($file->getClientOriginalExtension() ?: 'mp4');
+        $allowedExtensions = ['mp4', 'webm', 'm4v', 'mov', 'ogg', 'ogv', 'mkv'];
+        if (!in_array($extension, $allowedExtensions, true)) {
+            return response()->json([
+                'message' => 'Format video tidak didukung. Gunakan file MP4, WebM, MOV, atau M4V.',
+            ], 422);
+        }
+
+        $safeBase = preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file->getClientOriginalName());
+        $filename = time() . '_' . $safeBase;
 
         $destination = public_path('videos/uploads');
         if (!file_exists($destination)) {
@@ -232,27 +249,122 @@ class MovieController extends Controller
         }
         $file->move($destination, $filename);
 
-        $rootDest = base_path('../public/videos/uploads');
-        if (!file_exists($rootDest)) {
-            @mkdir($rootDest, 0777, true);
-        }
-        @copy($destination . '/' . $filename, $rootDest . '/' . $filename);
+        $fullPath = $destination . '/' . $filename;
+        $size = file_exists($fullPath) ? filesize($fullPath) : 0;
 
-        $frontendDest = base_path('../frontend/public/videos/uploads');
-        if (!file_exists($frontendDest)) {
-            @mkdir($frontendDest, 0777, true);
+        foreach ([base_path('../frontend/public/videos/uploads'), base_path('../public/videos/uploads')] as $mirrorDir) {
+            if (!file_exists($mirrorDir)) {
+                @mkdir($mirrorDir, 0777, true);
+            }
+            @copy($fullPath, $mirrorDir . '/' . $filename);
         }
-        @copy($destination . '/' . $filename, $frontendDest . '/' . $filename);
 
         $url = '/videos/uploads/' . $filename;
 
         return response()->json([
             'message' => 'Video film asli berhasil diunggah.',
             'url' => $url,
+            'stream_url' => url('api/videos/uploads/' . $filename),
             'absolute_url' => url('videos/uploads/' . $filename),
             'filename' => $filename,
-            'size' => file_exists($destination . '/' . $filename) ? filesize($destination . '/' . $filename) : 0,
+            'size' => $size,
         ]);
+    }
+
+    public function streamVideo(Request $request, string $path): Response
+    {
+        $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+        if ($cleanPath === '' || str_contains($cleanPath, '..')) {
+            abort(404);
+        }
+
+        $baseDir = realpath(public_path('videos'));
+        if (!$baseDir) {
+            abort(404);
+        }
+
+        $candidate = realpath($baseDir . DIRECTORY_SEPARATOR . $cleanPath);
+        if (!$candidate || !str_starts_with($candidate, $baseDir) || !is_file($candidate)) {
+            abort(404);
+        }
+
+        $ext = strtolower(pathinfo($candidate, PATHINFO_EXTENSION));
+        $mimeTypes = [
+            'mp4' => 'video/mp4',
+            'm4v' => 'video/mp4',
+            'webm' => 'video/webm',
+            'ogg' => 'video/ogg',
+            'ogv' => 'video/ogg',
+            'mov' => 'video/quicktime',
+            'mkv' => 'video/x-matroska',
+        ];
+        $mime = $mimeTypes[$ext] ?? 'application/octet-stream';
+        $size = filesize($candidate);
+        if ($size === 0) {
+            return response('', 200, [
+                'Content-Type' => $mime,
+                'Content-Length' => '0',
+                'Accept-Ranges' => 'bytes',
+            ]);
+        }
+
+        $start = 0;
+        $end = $size - 1;
+        $status = 200;
+
+        $headers = [
+            'Content-Type' => $mime,
+            'Accept-Ranges' => 'bytes',
+            'Cache-Control' => 'public, max-age=3600',
+        ];
+
+        $rangeHeader = $request->header('Range');
+        if ($rangeHeader && preg_match('/bytes=(\d*)-(\d*)/i', $rangeHeader, $matches)) {
+            $rangeStart = $matches[1] !== '' ? (int) $matches[1] : null;
+            $rangeEnd = $matches[2] !== '' ? (int) $matches[2] : null;
+
+            if ($rangeStart === null && $rangeEnd !== null) {
+                $start = max(0, $size - $rangeEnd);
+                $end = $size - 1;
+            } else {
+                $start = $rangeStart ?? 0;
+                $end = $rangeEnd !== null ? min($rangeEnd, $size - 1) : $size - 1;
+            }
+
+            if ($start > $end || $start >= $size) {
+                return response('', 416, [
+                    'Content-Range' => "bytes */{$size}",
+                ]);
+            }
+
+            $status = 206;
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+        }
+
+        $length = $end - $start + 1;
+        $headers['Content-Length'] = (string) $length;
+
+        return response()->stream(function () use ($candidate, $start, $length) {
+            $stream = fopen($candidate, 'rb');
+            if (!$stream) {
+                return;
+            }
+            fseek($stream, $start);
+            $remaining = $length;
+            while ($remaining > 0 && !feof($stream)) {
+                $chunk = fread($stream, min(1024 * 64, $remaining));
+                if ($chunk === false) {
+                    break;
+                }
+                echo $chunk;
+                $remaining -= strlen($chunk);
+                if (ob_get_level() > 0) {
+                    ob_flush();
+                }
+                flush();
+            }
+            fclose($stream);
+        }, $status, $headers);
     }
 
     private function rules(?Movie $movie = null): array

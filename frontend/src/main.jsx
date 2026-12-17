@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Search, Play, Plus, Check, Menu, X, Clapperboard, ChevronRight,
@@ -29,15 +29,15 @@ function GoogleIcon({ size = 18 }) {
 }
 
 const fallbackMovies = [
-  { id: 1, title: 'The Last Horizon', genre: 'Sci-Fi', year: 2025, rating: '8.8', duration: '2j 08m', category: 'Trending', image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=900&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', trailerUrl: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', trailer_url: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', description: 'Di ambang kehancuran bumi, sekelompok penjelajah menemukan sinyal misterius yang mungkin menjadi harapan terakhir umat manusia.' },
-  { id: 2, title: 'Midnight Run', genre: 'Action', year: 2024, rating: '8.2', duration: '1j 54m', category: 'Trending', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', trailerUrl: 'https://www.youtube.com/watch?v=shW9i6k8cB0', trailer_url: 'https://www.youtube.com/watch?v=shW9i6k8cB0', description: 'Satu malam, satu kota, dan sebuah rahasia yang mengubah segalanya.' },
-  { id: 3, title: 'Silent Echoes', genre: 'Thriller', year: 2025, rating: '8.5', duration: '1j 48m', category: 'Popular', image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4', trailerUrl: 'https://www.youtube.com/watch?v=WAYm94k1c7s', trailer_url: 'https://www.youtube.com/watch?v=WAYm94k1c7s', description: 'Seorang jurnalis menyelidiki suara-suara aneh yang terdengar dari sebuah desa terpencil.' },
-  { id: 4, title: 'Neon District', genre: 'Crime', year: 2023, rating: '7.9', duration: '2j 01m', category: 'Popular', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', trailerUrl: 'https://www.youtube.com/watch?v=8g18jFHCLXk', trailer_url: 'https://www.youtube.com/watch?v=8g18jFHCLXk', description: 'Di kota yang tak pernah tidur, seorang detektif mengejar jaringan kriminal yang tak terlihat.' },
-  { id: 5, title: 'Wild Bloom', genre: 'Drama', year: 2024, rating: '8.1', duration: '1j 42m', category: 'New', image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', trailerUrl: 'https://www.youtube.com/watch?v=d9MyW72ELq0', trailer_url: 'https://www.youtube.com/watch?v=d9MyW72ELq0', description: 'Kepulangan ke kampung halaman membuka kembali kenangan dan kesempatan kedua.' },
-  { id: 6, title: 'Deep Blue', genre: 'Adventure', year: 2025, rating: '8.6', duration: '1j 59m', category: 'New', image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', trailerUrl: 'https://www.youtube.com/watch?v=d9MyW72ELq0', trailer_url: 'https://www.youtube.com/watch?v=d9MyW72ELq0', description: 'Ekspedisi laut dalam menemukan sesuatu yang seharusnya tidak pernah dibangunkan.' },
-  { id: 7, title: 'After the Storm', genre: 'Drama', year: 2022, rating: '7.8', duration: '1j 51m', category: 'Popular', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', trailerUrl: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', trailer_url: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', description: 'Kisah tentang keluarga, kehilangan, dan keberanian untuk memulai lagi.' },
-  { id: 8, title: 'Red Signal', genre: 'Action', year: 2025, rating: '8.3', duration: '2j 04m', category: 'Trending', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', trailerUrl: 'https://www.youtube.com/watch?v=shW9i6k8cB0', trailer_url: 'https://www.youtube.com/watch?v=shW9i6k8cB0', description: 'Seorang mantan agen harus berpacu dengan waktu untuk mencegah ancaman besar.' },
-  { id: 9, title: 'Spider-Man: Brand New Day', genre: 'Action', year: 2026, rating: '8.9', duration: '2j 24m', category: 'Trending', image: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85', image_url: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', trailerUrl: 'https://www.youtube.com/watch?v=WAYm94k1c7s', trailer_url: 'https://www.youtube.com/watch?v=WAYm94k1c7s', description: 'Bertarung melawan kejahatan secara penuh sebagai Spider-Man di dunia yang tak lagi mengingatnya, Peter Parker harus menyaksikan teman-teman lamanya melanjutkan hidup tanpanya.', status: 'published' },
+  { id: 1, title: 'The Last Horizon', genre: 'Sci-Fi', year: 2025, rating: '8.8', duration: '2j 08m', category: 'Trending', image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=900&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', trailer_url: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', description: 'Di ambang kehancuran bumi, sekelompok penjelajah menemukan sinyal misterius yang mungkin menjadi harapan terakhir umat manusia.' },
+  { id: 2, title: 'Midnight Run', genre: 'Action', year: 2024, rating: '8.2', duration: '1j 54m', category: 'Trending', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=shW9i6k8cB0', trailer_url: 'https://www.youtube.com/watch?v=shW9i6k8cB0', description: 'Satu malam, satu kota, dan sebuah rahasia yang mengubah segalanya.' },
+  { id: 3, title: 'Silent Echoes', genre: 'Thriller', year: 2025, rating: '8.5', duration: '1j 48m', category: 'Popular', image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=WAYm94k1c7s', trailer_url: 'https://www.youtube.com/watch?v=WAYm94k1c7s', description: 'Seorang jurnalis menyelidiki suara-suara aneh yang terdengar dari sebuah desa terpencil.' },
+  { id: 4, title: 'Neon District', genre: 'Crime', year: 2023, rating: '7.9', duration: '2j 01m', category: 'Popular', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=8g18jFHCLXk', trailer_url: 'https://www.youtube.com/watch?v=8g18jFHCLXk', description: 'Di kota yang tak pernah tidur, seorang detektif mengejar jaringan kriminal yang tak terlihat.' },
+  { id: 5, title: 'Wild Bloom', genre: 'Drama', year: 2024, rating: '8.1', duration: '1j 42m', category: 'New', image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=d9MyW72ELq0', trailer_url: 'https://www.youtube.com/watch?v=d9MyW72ELq0', description: 'Kepulangan ke kampung halaman membuka kembali kenangan dan kesempatan kedua.' },
+  { id: 6, title: 'Deep Blue', genre: 'Adventure', year: 2025, rating: '8.6', duration: '1j 59m', category: 'New', image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=d9MyW72ELq0', trailer_url: 'https://www.youtube.com/watch?v=d9MyW72ELq0', description: 'Ekspedisi laut dalam menemukan sesuatu yang seharusnya tidak pernah dibangunkan.' },
+  { id: 7, title: 'After the Storm', genre: 'Drama', year: 2022, rating: '7.8', duration: '1j 51m', category: 'Popular', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', trailer_url: 'https://www.youtube.com/watch?v=b9EkMc79ZSU', description: 'Kisah tentang keluarga, kehilangan, dan keberanian untuk memulai lagi.' },
+  { id: 8, title: 'Red Signal', genre: 'Action', year: 2025, rating: '8.3', duration: '2j 04m', category: 'Trending', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=shW9i6k8cB0', trailer_url: 'https://www.youtube.com/watch?v=shW9i6k8cB0', description: 'Seorang mantan agen harus berpacu dengan waktu untuk mencegah ancaman besar.' },
+  { id: 9, title: 'Spider-Man: Brand New Day', genre: 'Action', year: 2026, rating: '8.9', duration: '2j 24m', category: 'Trending', image: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85', image_url: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85', videoUrl: '/videos/sample.mp4', video_url: '/videos/sample.mp4', trailerUrl: 'https://www.youtube.com/watch?v=WAYm94k1c7s', trailer_url: 'https://www.youtube.com/watch?v=WAYm94k1c7s', description: 'Bertarung melawan kejahatan secara penuh sebagai Spider-Man di dunia yang tak lagi mengingatnya, Peter Parker harus menyaksikan teman-teman lamanya melanjutkan hidup tanpanya.', status: 'published' },
 ];
 
 const genres = ['Semua', 'Action', 'Adventure', 'Crime', 'Drama', 'Sci-Fi', 'Thriller', 'Romance', 'Comedy', 'Horror'];
@@ -76,11 +76,31 @@ function writeSavedCustomMovies(movies) {
   } catch {}
 }
 
+function getApiBaseUrl() {
+  return (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+}
+
+function sanitizeVideoUrl(url, allowBlob = false) {
+  if (!url || typeof url !== 'string') return '/videos/sample.mp4';
+  const trimmed = url.trim();
+  if (!trimmed) return '/videos/sample.mp4';
+  if (!allowBlob && trimmed.toLowerCase().startsWith('blob:')) return '/videos/sample.mp4';
+  if (trimmed.includes('commondatastorage.googleapis.com/gtv-videos-bucket/sample/')) return '/videos/sample.mp4';
+  return trimmed;
+}
+
+function toBackendStreamUrl(url) {
+  const clean = sanitizeVideoUrl(url, true);
+  if (!clean.startsWith('/videos/')) return clean;
+  const relPath = clean.replace(/^\/videos\//, '');
+  return `${getApiBaseUrl()}/videos/${relPath}`;
+}
+
 function normalizeMovie(m) {
   if (!m) return null;
   const image = m.image || m.image_url || m.poster || 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85';
-  const video = m.videoUrl || m.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
-  const trailer = m.trailerUrl || m.trailer_url || 'https://www.youtube.com/watch?v=WAYm94k1c7s';
+  const video = sanitizeVideoUrl(m.videoUrl || m.video_url);
+  const trailer = m.trailerUrl || m.trailer_url || '';
 
   return {
     ...m,
@@ -98,7 +118,7 @@ function normalizeMovie(m) {
     trailerUrl: trailer,
     trailer_url: trailer,
     description: m.description || 'Belum ada sinopsis.',
-    status: 'published',
+    status: m.status || 'published',
   };
 }
 
@@ -124,6 +144,34 @@ function getInitialCatalog() {
 
 const userStorageKey = 'nonton_santuyy_user';
 const authTokenKey = 'nonton_santuyy_token';
+const registeredAccountsStorageKey = 'nonton_santuyy_registered_accounts';
+
+function readRegisteredAccounts() {
+  try {
+    const saved = window.localStorage.getItem(registeredAccountsStorageKey);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed.filter((acc) => acc && acc.email && acc.role !== 'admin') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRegisteredAccount(account) {
+  if (!account || !account.email || account.role === 'admin') return;
+  try {
+    const email = String(account.email).trim().toLowerCase();
+    const existing = readRegisteredAccounts().filter((acc) => String(acc.email).trim().toLowerCase() !== email);
+    const entry = {
+      id: account.id,
+      name: account.name || email.split('@')[0],
+      email: account.email,
+      picture: account.picture || '',
+      role: account.role || 'user',
+      isGoogle: Boolean(account.isGoogle),
+    };
+    window.localStorage.setItem(registeredAccountsStorageKey, JSON.stringify([entry, ...existing]));
+  } catch {}
+}
 
 function watchlistStorageKey(userId) {
   return `nonton_santuyy_watchlist_${userId}`;
@@ -152,27 +200,43 @@ const posterWallImages = [
   'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=400&q=80',
 ];
 
-// Helper untuk upload video film asli ke backend / browser object URL
-async function uploadVideoFile(file) {
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+// Helper untuk upload video film asli ke backend dengan progress
+function uploadVideoFile(file, onProgress = null) {
+  const apiBase = getApiBaseUrl();
   const formData = new FormData();
   formData.append('video', file);
 
-  try {
-    const res = await fetch(`${apiBase}/upload/video`, {
-      method: 'POST',
-      body: formData,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.url) return data.url;
-    }
-  } catch (e) {
-    console.warn('Gagal upload ke server backend, menggunakan URL lokal browser:', e);
-  }
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${apiBase}/upload/video`, true);
+    xhr.setRequestHeader('Accept', 'application/json');
 
-  // Fallback: create object URL so it plays instantly and works offline in browser!
-  return URL.createObjectURL(file);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300 && data.url) {
+          resolve({ url: data.url, streamUrl: data.stream_url || toBackendStreamUrl(data.url), isTemporary: false, error: '' });
+          return;
+        }
+        const errMsg = data.message || Object.values(data.errors || {}).flat()[0] || `Upload gagal (HTTP ${xhr.status}).`;
+        resolve({ url: '', isTemporary: true, error: errMsg });
+      } catch {
+        resolve({ url: '', isTemporary: true, error: `Upload gagal (HTTP ${xhr.status}).` });
+      }
+    };
+
+    xhr.onerror = () => {
+      resolve({ url: '', isTemporary: true, error: 'Tidak dapat terhubung ke server backend untuk mengunggah video.' });
+    };
+
+    xhr.send(formData);
+  });
 }
 
 function readSavedReviews() {
@@ -221,7 +285,13 @@ function EmailAuthModal({ isOpen, onClose, onLoginSuccess, initialEmail = '' }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (isOpen) { setEmail(initialEmail); setError(''); } }, [isOpen, initialEmail]);
+  useEffect(() => {
+    if (isOpen) {
+      setEmail(initialEmail);
+      setError('');
+      if (initialEmail) setMode('login');
+    }
+  }, [isOpen, initialEmail]);
   if (!isOpen) return null;
 
   const submit = async (event) => {
@@ -239,7 +309,8 @@ function EmailAuthModal({ isOpen, onClose, onLoginSuccess, initialEmail = '' }) 
       if (!response.ok) throw new Error(payload.message || Object.values(payload.errors || {}).flat()[0] || 'Autentikasi gagal.');
       onLoginSuccess(payload);
     } catch (err) {
-      if (mode === 'login' && email.trim().toLowerCase() === 'admin@nontonsantuy.id' && password === 'admin12345') {
+      const isNetworkError = err && err.name === 'TypeError';
+      if (isNetworkError && mode === 'login' && email.trim().toLowerCase() === 'admin@nontonsantuy.id' && password === 'admin12345') {
         onLoginSuccess({
           user: { id: 1, name: 'Administrator', email: 'admin@nontonsantuy.id', role: 'admin' },
           token: 'demo-admin-token'
@@ -275,21 +346,48 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
   const [form, setForm] = useState({ title: '', genre: 'Drama', year: new Date().getFullYear(), rating: 0, duration: '', category: 'New', image_url: '', video_url: '', trailer_url: '', description: '' });
   const [adminVideoFile, setAdminVideoFile] = useState(null);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [adminUploadProgress, setAdminUploadProgress] = useState(0);
+  const [editingCatalogMovie, setEditingCatalogMovie] = useState(null);
+  const [isUploadingCatalogVideo, setIsUploadingCatalogVideo] = useState(false);
+  const [catalogUploadProgress, setCatalogUploadProgress] = useState(0);
 
   const handleAdminVideoFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setAdminVideoFile(file);
     setIsUploadingVideo(true);
-    const videoUrl = await uploadVideoFile(file);
-    setForm((prev) => ({ ...prev, video_url: videoUrl }));
+    setAdminUploadProgress(0);
+    setMessage('');
+    const result = await uploadVideoFile(file, setAdminUploadProgress);
     setIsUploadingVideo(false);
+    if (result.url) {
+      setForm((prev) => ({ ...prev, video_url: result.url }));
+      setMessage(`✓ Video "${file.name}" berhasil diunggah ke server.`);
+    } else {
+      setMessage(result.error || 'Gagal mengunggah video ke server.');
+    }
+  };
+
+  const handleCatalogEditVideoFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingCatalogMovie) return;
+    setIsUploadingCatalogVideo(true);
+    setCatalogUploadProgress(0);
+    setMessage('');
+    const result = await uploadVideoFile(file, setCatalogUploadProgress);
+    setIsUploadingCatalogVideo(false);
+    if (result.url) {
+      setEditingCatalogMovie((prev) => ({ ...prev, video_url: result.url, videoUrl: result.url }));
+      setMessage(`✓ Video "${file.name}" siap disimpan ke "${editingCatalogMovie.title}".`);
+    } else {
+      setMessage(result.error || 'Gagal mengunggah video ke server.');
+    }
   };
   const [message, setMessage] = useState('');
   const [downloads, setDownloads] = useState([]);
   const [submissions, setSubmissions] = useState(readSavedSubmissions);
   const [subFilter, setSubFilter] = useState('Semua');
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+  const apiBase = getApiBaseUrl();
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${window.localStorage.getItem(authTokenKey)}` };
 
   const loadDownloads = () => {
@@ -301,11 +399,12 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
 
   const loadSubmissions = () => {
     fetch(`${apiBase}/admin/submissions`, { headers })
-      .then((response) => response.ok ? response.json() : [])
+      .then((response) => response.ok ? response.json() : null)
       .then((data) => {
-        if (Array.isArray(data) && data.length) {
-          setSubmissions(data);
-          writeSavedSubmissions(data);
+        if (Array.isArray(data)) {
+          const normalized = data.map(normalizeMovie).filter(Boolean);
+          setSubmissions(normalized);
+          writeSavedSubmissions(normalized);
         }
       })
       .catch(() => {});
@@ -318,13 +417,57 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
 
   const saveMovie = async (event) => {
     event.preventDefault();
+    if (isUploadingVideo) return;
     try {
-      const response = await fetch(`${apiBase}/admin/movies`, { method: 'POST', headers, body: JSON.stringify(form) });
+      const payloadBody = {
+        ...form,
+        video_url: sanitizeVideoUrl(form.video_url),
+      };
+      const response = await fetch(`${apiBase}/admin/movies`, { method: 'POST', headers, body: JSON.stringify(payloadBody) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Gagal menyimpan film.');
-      onMoviesChange((current) => [data, ...current]);
-      setForm({ ...form, title: '', description: '' }); setMessage('Film berhasil ditambahkan ke katalog.');
+      const normalized = normalizeMovie(data);
+      onMoviesChange((current) => [normalized, ...current]);
+      setForm({ ...form, title: '', description: '', video_url: '' });
+      setAdminVideoFile(null);
+      setMessage('Film berhasil ditambahkan ke katalog.');
     } catch (err) { setMessage(err.message); }
+  };
+
+  const saveCatalogEdit = async (event) => {
+    event.preventDefault();
+    if (!editingCatalogMovie || isUploadingCatalogVideo) return;
+    try {
+      const payloadBody = {
+        title: editingCatalogMovie.title,
+        genre: editingCatalogMovie.genre || 'Drama',
+        year: Number(editingCatalogMovie.year || new Date().getFullYear()),
+        rating: Number(editingCatalogMovie.rating || 0),
+        duration: editingCatalogMovie.duration || '—',
+        category: editingCatalogMovie.category || 'New',
+        image_url: editingCatalogMovie.image || editingCatalogMovie.image_url || '',
+        trailer_url: editingCatalogMovie.trailer_url || editingCatalogMovie.trailerUrl || '',
+        video_url: sanitizeVideoUrl(editingCatalogMovie.video_url || editingCatalogMovie.videoUrl),
+        description: editingCatalogMovie.description || '',
+      };
+      const response = await fetch(`${apiBase}/admin/movies/${editingCatalogMovie.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(payloadBody),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Gagal memperbarui film.');
+      const updated = normalizeMovie(data);
+      onMoviesChange((current) => current.map((item) => String(item.id) === String(updated.id) ? updated : item));
+      const nextSubs = readSavedSubmissions().map((s) => String(s.id) === String(updated.id) ? updated : s);
+      writeSavedSubmissions(nextSubs);
+      const nextCustom = readSavedCustomMovies().map((m) => String(m.id) === String(updated.id) ? updated : m);
+      writeSavedCustomMovies(nextCustom);
+      setEditingCatalogMovie(null);
+      setMessage(`✓ Video & data film "${updated.title}" berhasil diperbarui!`);
+    } catch (err) {
+      setMessage(err.message || 'Gagal memperbarui film.');
+    }
   };
 
   const deleteMovie = async (movie) => {
@@ -333,25 +476,30 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
     if (response.ok) { onMoviesChange((current) => current.filter((item) => item.id !== movie.id)); setMessage('Film dihapus.'); }
   };
 
-    const approveSubmission = async (sub) => {
+  const [previewSubmission, setPreviewSubmission] = useState(null);
+
+  const approveSubmission = async (sub) => {
     try {
-      await fetch(`${apiBase}/admin/submissions/${sub.id}/approve`, { method: 'POST', headers });
-    } catch (e) {}
+      const response = await fetch(`${apiBase}/admin/submissions/${sub.id}/approve`, { method: 'POST', headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || `Gagal menyetujui film (HTTP ${response.status}). Silakan login ulang sebagai Admin.`);
+      }
+      const updated = normalizeMovie({ ...(data.movie || sub), status: 'published', rejection_reason: null });
+      setSubmissions((prev) => {
+        const next = prev.map((s) => String(s.id) === String(sub.id) ? updated : s);
+        writeSavedSubmissions(next);
+        return next;
+      });
 
-    const updated = normalizeMovie({ ...sub, status: 'published', rejection_reason: null });
-    setSubmissions((prev) => {
-      const next = prev.map((s) => s.id === sub.id ? updated : s);
-      writeSavedSubmissions(next);
-      return next;
-    });
+      const custom = readSavedCustomMovies();
+      writeSavedCustomMovies([updated, ...custom.filter((m) => String(m.id) !== String(updated.id))]);
 
-    // Simpan ke approved custom movies agar tetap ada selamanya saat refresh
-    const custom = readSavedCustomMovies();
-    writeSavedCustomMovies([updated, ...custom.filter((m) => m.id !== updated.id)]);
-
-    // Masukkan ke katalog publik secara otomatis
-    onMoviesChange((current) => [updated, ...current.filter((m) => m.id !== sub.id)]);
-    setMessage(`✓ Film "${sub.title}" berhasil disetujui & otomatis tayang di katalog publik!`);
+      onMoviesChange((current) => [updated, ...current.filter((m) => String(m.id) !== String(sub.id))]);
+      setMessage(`✓ Film "${sub.title}" berhasil disetujui & otomatis tayang di katalog publik!`);
+    } catch (err) {
+      setMessage(err.message || 'Gagal menyetujui film di server.');
+    }
   };
 
   const rejectSubmission = async (sub) => {
@@ -359,22 +507,28 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
     if (!reason) return;
 
     try {
-      await fetch(`${apiBase}/admin/submissions/${sub.id}/reject`, {
+      const response = await fetch(`${apiBase}/admin/submissions/${sub.id}/reject`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ reason }),
       });
-    } catch (e) {}
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || `Gagal menolak film (HTTP ${response.status}). Silakan login ulang sebagai Admin.`);
+      }
 
-    const updated = { ...sub, status: 'rejected', rejection_reason: reason };
-    setSubmissions((prev) => {
-      const next = prev.map((s) => s.id === sub.id ? updated : s);
-      writeSavedSubmissions(next);
-      return next;
-    });
+      const updated = normalizeMovie({ ...(data.movie || sub), status: 'rejected', rejection_reason: reason });
+      setSubmissions((prev) => {
+        const next = prev.map((s) => String(s.id) === String(sub.id) ? updated : s);
+        writeSavedSubmissions(next);
+        return next;
+      });
 
-    onMoviesChange((current) => current.filter((m) => m.id !== sub.id));
-    setMessage(`Film "${sub.title}" ditolak dengan catatan: ${reason}`);
+      onMoviesChange((current) => current.filter((m) => String(m.id) !== String(sub.id)));
+      setMessage(`Film "${sub.title}" ditolak dengan catatan: ${reason}`);
+    } catch (err) {
+      setMessage(err.message || 'Gagal menolak film di server.');
+    }
   };
 
   const filteredSubmissions = submissions.filter((s) => {
@@ -454,7 +608,11 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
                       )}
                       {sub.status === 'published' && <span className="badge-published" style={{ fontSize: 10.5, padding: '2px 7px' }}>✓ Disetujui &amp; Tayang Publik</span>}
                       {sub.status === 'pending_approval' && <span className="badge-review" style={{ fontSize: 10.5, padding: '2px 7px' }}>⏳ Menunggu Persetujuan Admin</span>}
+                      {sub.status === 'pending_payment' && <span className="badge-unpaid" style={{ fontSize: 10.5, padding: '2px 7px' }}>⏳ Menunggu Pembayaran Kreator</span>}
                       {sub.status === 'rejected' && <span className="badge-rejected" style={{ fontSize: 10.5, padding: '2px 7px' }}>✕ Ditolak</span>}
+                    </div>
+                    <div style={{ color: '#8da3b8', fontSize: 11, marginTop: 4, wordBreak: 'break-all' }}>
+                      Video: <code style={{ color: '#dfb76c' }}>{sub.video_url || sub.videoUrl || '/videos/sample.mp4'}</code>
                     </div>
                     {sub.rejection_reason && (
                       <div className="creator-rejection-msg" style={{ marginTop: 6 }}>
@@ -464,7 +622,15 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    className="btn-secondary"
+                    style={{ minHeight: 32, fontSize: 12, padding: '5px 10px' }}
+                    onClick={() => setPreviewSubmission(sub)}
+                    title="Pratinjau video yang diunggah kreator"
+                  >
+                    <Play size={13} fill="currentColor" /> Preview
+                  </button>
                   {sub.status !== 'published' && (
                     <button
                       className="admin-btn-approve"
@@ -490,6 +656,27 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
             <p className="admin-empty">Belum ada pengajuan film kreator pada filter ini.</p>
           )}
         </div>
+
+        {previewSubmission && (
+          <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreviewSubmission(null); }}>
+            <div className="movie-modal" role="dialog" aria-modal="true" aria-label={`Preview ${previewSubmission.title}`}>
+              <button className="modal-close" onClick={() => setPreviewSubmission(null)} aria-label="Tutup"><X /></button>
+              <div className="modal-art">
+                <MovieVideo
+                  url={previewSubmission.video_url || previewSubmission.videoUrl || '/videos/sample.mp4'}
+                  title={previewSubmission.title}
+                  poster={previewSubmission.image || previewSubmission.image_url}
+                  trailerUrl={previewSubmission.trailer_url || previewSubmission.trailerUrl}
+                />
+              </div>
+              <div className="modal-info">
+                <p className="section-overline">PRATINJAU PENGAJUAN KREATOR</p>
+                <h2>{previewSubmission.title}</h2>
+                <p>Kreator: {previewSubmission.creator_name || 'Kreator NS'} · File: {previewSubmission.video_url || previewSubmission.videoUrl || '/videos/sample.mp4'}</p>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Panel 2: Tambah Film Langsung oleh Admin */}
@@ -519,14 +706,14 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
               onChange={handleAdminVideoFile}
               style={{ fontSize: 12, color: '#9bb0c2' }}
             />
-            {isUploadingVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Sedang memproses video...</p>}
+            {isUploadingVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Mengunggah video ke server ({adminUploadProgress}%)...</p>}
             {adminVideoFile && (
               <div className="video-file-selected">
                 <span>✓ File dipilih: {adminVideoFile.name} ({(adminVideoFile.size / (1024 * 1024)).toFixed(1)} MB)</span>
               </div>
             )}
             <input
-              placeholder="Otomatis terisi jika upload file di atas, atau ketik link video (.mp4 / .mkv)"
+              placeholder="Otomatis terisi jika upload file di atas, atau ketik link video (.mp4 / .webm)"
               value={form.video_url}
               onChange={(e) => setForm({ ...form, video_url: e.target.value })}
               style={{ width: '100%', marginTop: 8 }}
@@ -534,7 +721,9 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
           </div>
 
           <textarea placeholder="Sinopsis film..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <button className="btn-primary" type="submit">Tambah ke Katalog</button>
+          <button className="btn-primary" type="submit" disabled={isUploadingVideo}>
+            {isUploadingVideo ? `Mengunggah Video (${adminUploadProgress}%)...` : 'Tambah ke Katalog'}
+          </button>
         </form>
       </section>
 
@@ -546,12 +735,65 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
             <div className="admin-movie-row" key={movie.id}>
               <div>
                 <strong>{movie.title}</strong>
-                <span>{movie.year} · {movie.genre} · Rating {movie.rating}</span>
+                <span>{movie.year} · {movie.genre} · Rating {movie.rating} · Video: {movie.videoUrl || movie.video_url || '/videos/sample.mp4'}</span>
               </div>
-              <button className="admin-delete" onClick={() => deleteMovie(movie)}><Trash2 size={15} /> Hapus</button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button className="btn-edit-movie" onClick={() => setEditingCatalogMovie({ ...movie })}><Edit3 size={14} /> Edit Video</button>
+                <button className="admin-delete" onClick={() => deleteMovie(movie)}><Trash2 size={15} /> Hapus</button>
+              </div>
             </div>
           ))}
         </div>
+
+        {editingCatalogMovie && (
+          <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditingCatalogMovie(null); }}>
+            <div className="payment-modal-dialog" role="dialog" aria-modal="true" style={{ width: 'min(560px, 94vw)' }}>
+              <button className="modal-close" onClick={() => setEditingCatalogMovie(null)} aria-label="Tutup"><X size={18} /></button>
+              <div className="payment-modal-header">
+                <span className="section-overline">EDIT FILM PUBLIK</span>
+                <h3><Edit3 size={20} color="#dfb76c" /> Perbarui Video: {editingCatalogMovie.title}</h3>
+                <p>Unggah file MP4/WebM baru atau masukkan URL video langsung agar film dapat diputar lancar.</p>
+              </div>
+              <form onSubmit={saveCatalogEdit} className="admin-movie-form" style={{ gridTemplateColumns: '1fr' }}>
+                <input
+                  value={editingCatalogMovie.title || ''}
+                  onChange={(e) => setEditingCatalogMovie({ ...editingCatalogMovie, title: e.target.value })}
+                  placeholder="Judul film"
+                  required
+                />
+                <div className="video-file-upload-box">
+                  <label style={{ display: 'block', color: '#dfb76c', fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
+                    🎬 Upload File Video Baru (MP4 / WebM):
+                  </label>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime,video/*"
+                    onChange={handleCatalogEditVideoFile}
+                    style={{ fontSize: 12, color: '#9bb0c2' }}
+                  />
+                  {isUploadingCatalogVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Mengunggah video ({catalogUploadProgress}%)...</p>}
+                  <input
+                    value={editingCatalogMovie.video_url || editingCatalogMovie.videoUrl || ''}
+                    onChange={(e) => setEditingCatalogMovie({ ...editingCatalogMovie, video_url: e.target.value, videoUrl: e.target.value })}
+                    placeholder="/videos/sample.mp4 atau URL video"
+                    style={{ width: '100%', marginTop: 8 }}
+                  />
+                </div>
+                <input
+                  value={editingCatalogMovie.trailer_url || editingCatalogMovie.trailerUrl || ''}
+                  onChange={(e) => setEditingCatalogMovie({ ...editingCatalogMovie, trailer_url: e.target.value, trailerUrl: e.target.value })}
+                  placeholder="URL Trailer YouTube (opsional)"
+                />
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                  <button type="button" className="btn-secondary" onClick={() => setEditingCatalogMovie(null)}>Batal</button>
+                  <button type="submit" className="btn-primary" disabled={isUploadingCatalogVideo}>
+                    {isUploadingCatalogVideo ? `Mengunggah (${catalogUploadProgress}%)...` : 'Simpan Perubahan'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Panel 4: Aktivitas Unduhan */}
@@ -584,7 +826,7 @@ function AdminDashboard({ user, movies, onMoviesChange, onLogout, onBack }) {
 }
 
 // === KOMPONEN STUDIO KREATOR ===
-function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, onOpenAuth }) {
+function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, onOpenAuth, onOpenEmailAuth }) {
   const [creatorMovies, setCreatorMovies] = useState(() => {
     const all = readSavedSubmissions();
     return user ? all.filter((m) => String(m.user_id) === String(user.id) || m.creator_email === user.email) : [];
@@ -602,24 +844,45 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
   });
   const [creatorVideoFile, setCreatorVideoFile] = useState(null);
   const [isUploadingCreatorVideo, setIsUploadingCreatorVideo] = useState(false);
+  const [creatorUploadProgress, setCreatorUploadProgress] = useState(0);
   const [editVideoFile, setEditVideoFile] = useState(null);
+  const [isUploadingEditVideo, setIsUploadingEditVideo] = useState(false);
+  const [editUploadProgress, setEditUploadProgress] = useState(0);
 
   const handleCreatorVideoFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setCreatorVideoFile(file);
     setIsUploadingCreatorVideo(true);
-    const videoUrl = await uploadVideoFile(file);
-    setUploadForm((prev) => ({ ...prev, video_url: videoUrl }));
+    setCreatorUploadProgress(0);
+    setMessage('');
+    setErrorMessage('');
+    const result = await uploadVideoFile(file, setCreatorUploadProgress);
     setIsUploadingCreatorVideo(false);
+    if (result.url) {
+      setUploadForm((prev) => ({ ...prev, video_url: result.url }));
+      setMessage(`✓ Video "${file.name}" berhasil diunggah ke server.`);
+    } else {
+      setErrorMessage(result.error || 'Gagal mengunggah video ke server. Pastikan server Laravel aktif.');
+    }
   };
 
   const handleEditVideoFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file || !editingMovie) return;
     setEditVideoFile(file);
-    const videoUrl = await uploadVideoFile(file);
-    setEditingMovie((prev) => ({ ...prev, video_url: videoUrl, videoUrl: videoUrl }));
+    setIsUploadingEditVideo(true);
+    setEditUploadProgress(0);
+    setMessage('');
+    setErrorMessage('');
+    const result = await uploadVideoFile(file, setEditUploadProgress);
+    setIsUploadingEditVideo(false);
+    if (result.url) {
+      setEditingMovie((prev) => ({ ...prev, video_url: result.url, videoUrl: result.url }));
+      setMessage(`✓ Video baru "${file.name}" berhasil diunggah. Klik "Simpan Perubahan" untuk menerapkan.`);
+    } else {
+      setErrorMessage(result.error || 'Gagal mengunggah video baru ke server.');
+    }
   };
   const [editingMovie, setEditingMovie] = useState(null);
   const [payingMovie, setPayingMovie] = useState(null);
@@ -629,22 +892,25 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
   const [profileName, setProfileName] = useState(user?.name || '');
   const [profileBio, setProfileBio] = useState(user?.bio || 'Kreator film independen di Nonton Santuyy.');
   const [message, setMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+  const apiBase = getApiBaseUrl();
   const token = typeof window !== 'undefined' ? window.localStorage.getItem(authTokenKey) : null;
-  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const hasServerToken = Boolean(token && token !== 'demo-admin-token');
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', ...(hasServerToken ? { Authorization: `Bearer ${token}` } : {}) };
 
   const refreshCreatorMovies = () => {
-    if (!token) return;
+    if (!hasServerToken) return;
     fetch(`${apiBase}/creator/movies`, { headers })
-      .then((res) => res.ok ? res.json() : [])
+      .then((res) => res.ok ? res.json() : null)
       .then((data) => {
-        if (Array.isArray(data) && data.length) {
-          setCreatorMovies(data);
+        if (Array.isArray(data)) {
+          const normalized = data.map(normalizeMovie).filter(Boolean);
+          setCreatorMovies(normalized);
           const currentSubs = readSavedSubmissions();
-          const merged = [...data, ...currentSubs.filter((s) => !data.some((d) => d.id === s.id))];
-          writeSavedSubmissions(merged);
+          const localUnsynced = currentSubs.filter((s) => typeof s.id === 'string' && !normalized.some((d) => String(d.id) === String(s.id)));
+          writeSavedSubmissions([...normalized, ...localUnsynced]);
         }
       })
       .catch(() => {});
@@ -668,7 +934,7 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
             <p style={{ color: '#8da3b8', fontSize: 13, lineHeight: 1.6, margin: '0 0 24px' }}>
               Unggah karya sinema Anda, kelola nama dan sinopsis film, dan ajukan penayangan resmi di Nonton Santuyy.
             </p>
-            <button className="btn-primary" style={{ width: '100%', padding: '12px' }} onClick={onOpenAuth}>
+            <button className="btn-primary" style={{ width: '100%', padding: '12px' }} onClick={onOpenEmailAuth || onOpenAuth}>
               Masuk atau Daftar Akun
             </button>
           </div>
@@ -677,165 +943,202 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
     );
   }
 
-    const handleUpload = async (e) => {
+  const handleUpload = async (e) => {
     e.preventDefault();
-    if (!uploadForm.title.trim()) return;
-    setBusy(true);
+    if (!uploadForm.title.trim() || isUploadingCreatorVideo) return;
     setMessage('');
+    setErrorMessage('');
 
-    const vidUrl = uploadForm.video_url || uploadForm.videoUrl || '';
+    const currentToken = typeof window !== 'undefined' ? window.localStorage.getItem(authTokenKey) : null;
+    if (!currentToken || currentToken === 'demo-admin-token') {
+      setErrorMessage('Anda harus masuk menggunakan Email & Password (bukan Google cepat) agar film tersimpan ke database dan masuk ke Persetujuan Admin.');
+      if (onOpenEmailAuth) onOpenEmailAuth();
+      return;
+    }
+
+    setBusy(true);
+    const vidUrl = sanitizeVideoUrl(uploadForm.video_url || uploadForm.videoUrl || '');
     const trailUrl = uploadForm.trailer_url || uploadForm.trailerUrl || '';
     const imgUrl = uploadForm.image_url || uploadForm.image || 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85';
 
-    const newMovie = {
-      id: `ns-sub-${Date.now()}`,
-      user_id: user.id,
-      creator_name: user.name,
-      creator_email: user.email,
-      title: uploadForm.title.trim(),
-      genre: uploadForm.genre,
-      year: Number(uploadForm.year),
-      duration: uploadForm.duration || '2j 10m',
-      category: uploadForm.category || 'New',
-      image: imgUrl,
-      image_url: imgUrl,
-      video_url: vidUrl,
-      videoUrl: vidUrl,
-      trailer_url: trailUrl,
-      trailerUrl: trailUrl,
-      description: uploadForm.description || 'Belum ada sinopsis.',
-      status: 'pending_payment',
-      payment_status: 'unpaid',
-      payment_amount: 50000,
-      rating: '0.0',
-      createdAt: new Date().toISOString(),
-    };
-
     try {
-      if (token) {
-        const res = await fetch(`${apiBase}/creator/movies`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(uploadForm),
-        });
-        if (res.ok) {
-          const payload = await res.json();
-          if (payload.movie) {
-            newMovie.id = payload.movie.id;
-          }
-        }
+      const res = await fetch(`${apiBase}/creator/movies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${currentToken}` },
+        body: JSON.stringify({
+          ...uploadForm,
+          image_url: imgUrl,
+          video_url: vidUrl,
+          trailer_url: trailUrl,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload.movie) {
+        const errText = payload.message || Object.values(payload.errors || {}).flat()[0] || `Gagal menyimpan pengajuan film (HTTP ${res.status}).`;
+        throw new Error(errText);
       }
-    } catch (err) {}
 
-    const nextList = [newMovie, ...creatorMovies.filter((m) => m.id !== newMovie.id)];
-    setCreatorMovies(nextList);
+      const newMovie = normalizeMovie({
+        ...payload.movie,
+        creator_email: user.email,
+      });
 
-    const allSubs = readSavedSubmissions();
-    writeSavedSubmissions([newMovie, ...allSubs.filter((m) => m.id !== newMovie.id)]);
+      const nextList = [newMovie, ...creatorMovies.filter((m) => String(m.id) !== String(newMovie.id))];
+      setCreatorMovies(nextList);
 
-    setUploadForm({
-      title: '',
-      genre: 'Drama',
-      year: new Date().getFullYear(),
-      duration: '1j 45m',
-      category: 'New',
-      image_url: '',
-      video_url: '',
-      trailer_url: '',
-      description: '',
-    });
-    setCreatorVideoFile(null);
-    setBusy(false);
+      const allSubs = readSavedSubmissions();
+      writeSavedSubmissions([newMovie, ...allSubs.filter((m) => String(m.id) !== String(newMovie.id))]);
 
-    // Buka dialog pembayaran kurasi Rp 50.000
-    setPayingMovie(newMovie);
-    setMessage(`✓ Film "${newMovie.title}" berhasil diunggah! Lanjutkan pembayaran kurasi Rp 50.000 agar dapat ditinjau dan disetujui admin.`);
+      setUploadForm({
+        title: '',
+        genre: 'Drama',
+        year: new Date().getFullYear(),
+        duration: '1j 45m',
+        category: 'New',
+        image_url: '',
+        video_url: '',
+        trailer_url: '',
+        description: '',
+      });
+      setCreatorVideoFile(null);
+
+      // Buka dialog pembayaran kurasi Rp 50.000
+      setPayingMovie(newMovie);
+      setMessage(`✓ Film "${newMovie.title}" tersimpan di server! Selesaikan pembayaran kurasi Rp 50.000 agar masuk ke antrean Persetujuan Admin.`);
+    } catch (err) {
+      setErrorMessage(err.message || 'Gagal mengirim film ke server. Pastikan backend Laravel berjalan.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-    const handleConfirmPayment = async (movie) => {
+  const handleConfirmPayment = async (movie) => {
+    setMessage('');
+    setErrorMessage('');
+    const currentToken = typeof window !== 'undefined' ? window.localStorage.getItem(authTokenKey) : null;
+    if (!currentToken || currentToken === 'demo-admin-token' || typeof movie.id !== 'number') {
+      setErrorMessage('Sesi akun tidak valid atau film belum tersimpan di server. Silakan masuk ulang dengan Email & Password.');
+      if (onOpenEmailAuth) onOpenEmailAuth();
+      return;
+    }
+
     setBusy(true);
     const refCode = `NS-REF-${Date.now().toString().slice(-6)}`;
-    const updated = {
-      ...movie,
-      status: 'pending_approval',
-      payment_status: 'paid',
-      payment_method: paymentMethod,
-      payment_proof: paymentSender.trim() || refCode,
-      payment_date: new Date().toISOString(),
-    };
+    const proof = paymentSender.trim() || refCode;
 
     try {
-      if (token && typeof movie.id === 'number') {
-        await fetch(`${apiBase}/creator/movies/${movie.id}/pay`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ payment_method: paymentMethod, payment_proof: updated.payment_proof }),
-        });
+      const res = await fetch(`${apiBase}/creator/movies/${movie.id}/pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${currentToken}` },
+        body: JSON.stringify({ payment_method: paymentMethod, payment_proof: proof }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload.movie) {
+        throw new Error(payload.message || `Gagal konfirmasi pembayaran (HTTP ${res.status}).`);
       }
-    } catch (err) {}
 
-    const nextList = creatorMovies.map((m) => m.id === movie.id ? updated : m);
-    setCreatorMovies(nextList);
+      const updated = normalizeMovie({ ...payload.movie, creator_email: user.email });
+      setCreatorMovies((prev) => prev.map((m) => String(m.id) === String(movie.id) ? updated : m));
 
-    const allSubs = readSavedSubmissions();
-    writeSavedSubmissions([updated, ...allSubs.filter((m) => m.id !== movie.id)]);
+      const allSubs = readSavedSubmissions();
+      writeSavedSubmissions([updated, ...allSubs.filter((m) => String(m.id) !== String(movie.id))]);
 
-    setPayingMovie(null);
-    setBusy(false);
-    setMessage(`🎉 Pembayaran Rp 50.000 (${paymentMethod}) Berhasil Dikonfirmasi! Film Anda sekarang berstatus "Menunggu Persetujuan Admin". Setelah admin menyetujuinya, film akan otomatis tayang di katalog publik.`);
+      setPayingMovie(null);
+      setPaymentSender('');
+      setMessage(`🎉 Pembayaran Rp 50.000 (${paymentMethod}) Berhasil Dikonfirmasi! Film "${updated.title}" sekarang sudah masuk ke Dashboard Admin ("Menunggu Persetujuan Admin").`);
+    } catch (err) {
+      setErrorMessage(err.message || 'Gagal mengirim konfirmasi pembayaran ke server.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    if (!editingMovie) return;
-    setBusy(true);
+    if (!editingMovie || isUploadingEditVideo) return;
+    setMessage('');
+    setErrorMessage('');
 
-    const vidUrl = editingMovie.video_url || editingMovie.videoUrl || '';
+    const currentToken = typeof window !== 'undefined' ? window.localStorage.getItem(authTokenKey) : null;
+    if (!currentToken || currentToken === 'demo-admin-token' || typeof editingMovie.id !== 'number') {
+      setErrorMessage('Sesi akun tidak valid. Silakan masuk ulang dengan Email & Password agar perubahan tersimpan ke Admin.');
+      if (onOpenEmailAuth) onOpenEmailAuth();
+      return;
+    }
+
+    setBusy(true);
+    const vidUrl = sanitizeVideoUrl(editingMovie.video_url || editingMovie.videoUrl || '');
     const trailUrl = editingMovie.trailer_url || editingMovie.trailerUrl || '';
     const imgUrl = editingMovie.image_url || editingMovie.image || '';
 
-    const updated = normalizeMovie({
-      ...editingMovie,
-      title: editingMovie.title.trim(),
-      video_url: vidUrl,
-      videoUrl: vidUrl,
-      trailer_url: trailUrl,
-      trailerUrl: trailUrl,
-      image: imgUrl,
-      image_url: imgUrl,
-      status: 'published',
-    });
-
-    const currentCustom = readSavedCustomMovies();
-    writeSavedCustomMovies([updated, ...currentCustom.filter((m) => m.id !== updated.id)]);
-
-    const allSubs = readSavedSubmissions();
-    writeSavedSubmissions([updated, ...allSubs.filter((m) => m.id !== updated.id)]);
-
-    onMoviesChange((prev) => prev.map((m) => m.id === updated.id ? updated : m));
-    setCreatorMovies((prev) => prev.map((m) => m.id === updated.id ? updated : m));
-
     try {
-      if (token && typeof editingMovie.id === 'number') {
-        await fetch(`${apiBase}/creator/movies/${editingMovie.id}`, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(updated),
-        });
+      const res = await fetch(`${apiBase}/creator/movies/${editingMovie.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${currentToken}` },
+        body: JSON.stringify({
+          title: editingMovie.title.trim(),
+          genre: editingMovie.genre,
+          year: Number(editingMovie.year),
+          duration: editingMovie.duration || '—',
+          image_url: imgUrl,
+          video_url: vidUrl,
+          trailer_url: trailUrl,
+          description: editingMovie.description || '',
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload.movie) {
+        const errText = payload.message || Object.values(payload.errors || {}).flat()[0] || `Gagal memperbarui film (HTTP ${res.status}).`;
+        throw new Error(errText);
       }
-    } catch (err) {}
 
-    setEditingMovie(null);
-    setBusy(false);
-    setMessage(`✓ Perubahan film "${updated.title}" berhasil disimpan!`);
+      const updated = normalizeMovie({ ...payload.movie, creator_email: user.email });
+      const currentCustom = readSavedCustomMovies();
+      writeSavedCustomMovies([updated, ...currentCustom.filter((m) => String(m.id) !== String(updated.id))]);
+
+      const allSubs = readSavedSubmissions();
+      writeSavedSubmissions([updated, ...allSubs.filter((m) => String(m.id) !== String(updated.id))]);
+
+      onMoviesChange((prev) => prev.map((m) => String(m.id) === String(updated.id) ? updated : m));
+      setCreatorMovies((prev) => prev.map((m) => String(m.id) === String(updated.id) ? updated : m));
+
+      setEditingMovie(null);
+      setEditVideoFile(null);
+      setMessage(
+        updated.status === 'pending_approval'
+          ? `✓ Perubahan film "${updated.title}" tersimpan & otomatis dikirim ulang ke Dashboard Admin untuk persetujuan!`
+          : `✓ Perubahan film "${updated.title}" berhasil disimpan!`
+      );
+    } catch (err) {
+      setErrorMessage(err.message || 'Gagal menyimpan perubahan film ke server.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDelete = (movie) => {
+  const handleDelete = async (movie) => {
     if (!window.confirm(`Hapus film "${movie.title}" dari studio?`)) return;
-    const nextList = creatorMovies.filter((m) => m.id !== movie.id);
-    setCreatorMovies(nextList);
-    const allSubs = readSavedSubmissions();
-    writeSavedSubmissions(allSubs.filter((m) => m.id !== movie.id));
+    setErrorMessage('');
+    const currentToken = typeof window !== 'undefined' ? window.localStorage.getItem(authTokenKey) : null;
+    if (currentToken && typeof movie.id === 'number') {
+      try {
+        const res = await fetch(`${apiBase}/creator/movies/${movie.id}`, {
+          method: 'DELETE',
+          headers: { Accept: 'application/json', Authorization: `Bearer ${currentToken}` },
+        });
+        if (!res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          setErrorMessage(payload.message || 'Gagal menghapus film di server.');
+          return;
+        }
+      } catch {
+        setErrorMessage('Tidak dapat terhubung ke server untuk menghapus film.');
+        return;
+      }
+    }
+    setCreatorMovies((prev) => prev.filter((m) => String(m.id) !== String(movie.id)));
+    writeSavedSubmissions(readSavedSubmissions().filter((m) => String(m.id) !== String(movie.id)));
+    onMoviesChange((prev) => prev.filter((m) => String(m.id) !== String(movie.id)));
     setMessage(`Film "${movie.title}" dihapus.`);
   };
 
@@ -930,6 +1233,25 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
           </div>
         </div>
 
+        {!hasServerToken && (
+          <div style={{ background: 'rgba(239, 68, 68, 0.14)', border: '1px solid rgba(239, 68, 68, 0.45)', borderRadius: 8, padding: '14px 16px', color: '#fecaca', fontSize: 13, marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <strong>Sesi belum terhubung ke server:</strong> Akun Anda saat ini masuk tanpa token server (misal lewat login Google cepat). Masuk dengan <strong>Email &amp; Password</strong> agar film yang diunggah masuk ke Persetujuan Admin.
+            </div>
+            {onOpenEmailAuth && (
+              <button type="button" className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }} onClick={onOpenEmailAuth}>
+                Masuk dengan Email &amp; Password
+              </button>
+            )}
+          </div>
+        )}
+
+        {errorMessage && (
+          <div style={{ background: 'rgba(239, 68, 68, 0.16)', border: '1px solid rgba(239, 68, 68, 0.5)', borderRadius: 8, padding: '12px 16px', color: '#fca5a5', fontSize: 13, marginBottom: 20 }}>
+            {errorMessage}
+          </div>
+        )}
+
         {message && (
           <div style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.4)', borderRadius: 8, padding: '12px 16px', color: '#86efac', fontSize: 13, marginBottom: 20 }}>
             {message}
@@ -1005,14 +1327,14 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
                 onChange={handleCreatorVideoFile}
                 style={{ fontSize: 12, color: '#9bb0c2' }}
               />
-              {isUploadingCreatorVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Sedang memproses video film asli...</p>}
+              {isUploadingCreatorVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Mengunggah video film asli ke server ({creatorUploadProgress}%)...</p>}
               {creatorVideoFile && (
                 <div className="video-file-selected">
                   <span>✓ File Film Asli: {creatorVideoFile.name} ({(creatorVideoFile.size / (1024 * 1024)).toFixed(1)} MB)</span>
                 </div>
               )}
               <input
-                placeholder="Otomatis terisi jika upload file di atas, atau ketik link video (.mp4 / .mkv)"
+                placeholder="Otomatis terisi jika upload file di atas, atau ketik link video (.mp4 / .webm)"
                 value={uploadForm.video_url}
                 onChange={(e) => setUploadForm({ ...uploadForm, video_url: e.target.value })}
                 style={{ width: '100%', marginTop: 8 }}
@@ -1026,8 +1348,8 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
               onChange={(e) => setUploadForm({ ...uploadForm, description: e.target.value })}
               style={{ gridColumn: '1 / -1' }}
             />
-            <button className="btn-pay-now" type="submit" disabled={busy} style={{ gridColumn: '1 / -1', justifySelf: 'start', padding: '12px 22px' }}>
-              <CreditCard size={16} /> Upload &amp; Lanjut ke Pembayaran (Rp 50.000)
+            <button className="btn-pay-now" type="submit" disabled={busy || isUploadingCreatorVideo} style={{ gridColumn: '1 / -1', justifySelf: 'start', padding: '12px 22px' }}>
+              <CreditCard size={16} /> {isUploadingCreatorVideo ? `Mengunggah Video (${creatorUploadProgress}%)...` : 'Upload & Lanjut ke Pembayaran (Rp 50.000)'}
             </button>
           </form>
         </section>
@@ -1265,10 +1587,11 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
                 </label>
                 <input
                   type="file"
-                  accept="video/mp4,video/webm,video/mkv,video/*"
+                  accept="video/mp4,video/webm,video/quicktime,video/*"
                   onChange={handleEditVideoFile}
                   style={{ fontSize: 12, color: '#9bb0c2' }}
                 />
+                {isUploadingEditVideo && <p style={{ color: '#fbbf24', fontSize: 11.5, margin: '6px 0 0' }}>Mengunggah video baru ke server ({editUploadProgress}%)...</p>}
                 {editVideoFile && (
                   <div className="video-file-selected">
                     <span>✓ File Baru: {editVideoFile.name} ({(editVideoFile.size / (1024 * 1024)).toFixed(1)} MB)</span>
@@ -1305,7 +1628,9 @@ function CreatorStudio({ user, onUserUpdate, onMoviesChange, onBack, onLogout, o
 
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
                 <button type="button" className="btn-secondary" onClick={() => setEditingMovie(null)}>Batal</button>
-                <button type="submit" className="btn-primary" disabled={busy}>Simpan Perubahan</button>
+                <button type="submit" className="btn-primary" disabled={busy || isUploadingEditVideo}>
+                  {isUploadingEditVideo ? `Mengunggah (${editUploadProgress}%)...` : 'Simpan Perubahan'}
+                </button>
               </div>
             </form>
           </div>
@@ -1363,7 +1688,49 @@ function MovieVideo({
   trailerUrl = '',
   isTrailerMode = false,
   onSwitchToTrailer = null,
+  onBlobError = null,
 }) {
+  const effectiveTarget = isTrailerMode ? (trailerUrl || url) : (url || trailerUrl);
+  const youtubeId = blobUrl ? null : getYoutubeId(effectiveTarget);
+  const driveMatch = !blobUrl && !youtubeId && effectiveTarget && typeof effectiveTarget === 'string'
+    ? effectiveTarget.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/)
+    : null;
+
+  const primarySrc = sanitizeVideoUrl(effectiveTarget);
+  const [videoSrc, setVideoSrc] = useState(primarySrc);
+  const [triedBackendStream, setTriedBackendStream] = useState(false);
+  const [triedSampleFallback, setTriedSampleFallback] = useState(false);
+  const [hasFatalError, setHasFatalError] = useState(false);
+  const [needsManualPlay, setNeedsManualPlay] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    setVideoSrc(primarySrc);
+    setTriedBackendStream(false);
+    setTriedSampleFallback(false);
+    setHasFatalError(false);
+    setNeedsManualPlay(false);
+  }, [primarySrc, blobUrl, isTrailerMode]);
+
+  useEffect(() => {
+    if (youtubeId || driveMatch || hasFatalError) return;
+    const el = videoRef.current;
+    if (!el) return;
+    const playPromise = el.play?.();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise
+        .then(() => setNeedsManualPlay(false))
+        .catch(() => {
+          if (background) {
+            el.muted = true;
+            el.play?.().catch(() => {});
+          } else {
+            setNeedsManualPlay(true);
+          }
+        });
+    }
+  }, [videoSrc, blobUrl, youtubeId, driveMatch, hasFatalError, background]);
+
   if (blobUrl) {
     return (
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -1373,20 +1740,35 @@ function MovieVideo({
           </span>
         )}
         <video
+          ref={videoRef}
+          key={blobUrl}
           className={background ? 'hero-video' : 'modal-video'}
           src={blobUrl}
           autoPlay
           controls={!background}
           playsInline
           aria-label={title}
+          onPlay={() => setNeedsManualPlay(false)}
+          onError={() => {
+            if (onBlobError) onBlobError();
+          }}
         />
+        {!background && needsManualPlay && (
+          <button
+            type="button"
+            className="video-manual-play-overlay"
+            onClick={() => {
+              const el = videoRef.current;
+              if (!el) return;
+              el.play?.().then(() => setNeedsManualPlay(false)).catch(() => {});
+            }}
+          >
+            <Play size={22} fill="currentColor" /> Putar Video
+          </button>
+        )}
       </div>
     );
   }
-
-  // Tentukan link target: jika mode trailer atau url kosong, pakai trailerUrl
-  const effectiveTarget = isTrailerMode ? (trailerUrl || url) : (url || trailerUrl);
-  const youtubeId = getYoutubeId(effectiveTarget);
 
   if (youtubeId) {
     const params = new URLSearchParams({
@@ -1399,6 +1781,7 @@ function MovieVideo({
     });
     return (
       <iframe
+        key={`yt-${youtubeId}-${background ? 'bg' : 'modal'}`}
         className={background ? 'hero-video' : 'modal-video'}
         src={`https://www.youtube.com/embed/${youtubeId}?${params}`}
         title={title}
@@ -1408,13 +1791,10 @@ function MovieVideo({
     );
   }
 
-  const driveMatch = effectiveTarget && typeof effectiveTarget === 'string'
-    ? effectiveTarget.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/)
-    : null;
-
   if (driveMatch) {
     return (
       <iframe
+        key={`gd-${driveMatch[1]}`}
         className={background ? 'hero-video' : 'modal-video'}
         src={`https://drive.google.com/file/d/${driveMatch[1]}/preview`}
         title={title}
@@ -1424,49 +1804,100 @@ function MovieVideo({
     );
   }
 
-  const finalVideoSrc = effectiveTarget || '/videos/sample.mp4';
+  const handleVideoError = () => {
+    if (!triedBackendStream && videoSrc.startsWith('/videos/')) {
+      setTriedBackendStream(true);
+      setVideoSrc(toBackendStreamUrl(videoSrc));
+      return;
+    }
+    if (!triedSampleFallback && primarySrc !== '/videos/sample.mp4') {
+      setTriedSampleFallback(true);
+      setTriedBackendStream(false);
+      setVideoSrc('/videos/sample.mp4');
+      return;
+    }
+    setHasFatalError(true);
+  };
+
+  if (hasFatalError) {
+    return (
+      <div className="player-empty-state">
+        <AlertCircle size={32} color="#f87171" />
+        <h4>Video Tidak Dapat Diputar</h4>
+        <p>File atau link video belum tersedia atau tidak didukung oleh browser. Pastikan server backend aktif atau pilih sumber video lain.</p>
+        <div className="player-empty-state-actions" style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              setHasFatalError(false);
+              setTriedBackendStream(false);
+              setTriedSampleFallback(false);
+              setVideoSrc('/videos/sample.mp4');
+            }}
+          >
+            <Play size={15} fill="currentColor" /> Putar Video Default
+          </button>
+          {trailerUrl && onSwitchToTrailer && !isTrailerMode && (
+            <button type="button" className="btn-secondary" onClick={onSwitchToTrailer}>
+              Putar Trailer
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <video
-      className={background ? 'hero-video' : 'modal-video'}
-      src={finalVideoSrc}
-      poster={poster}
-      autoPlay
-      muted={background}
-      loop={background}
-      controls={!background}
-      playsInline
-      aria-label={title}
-    />
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <video
+        ref={videoRef}
+        key={videoSrc}
+        className={background ? 'hero-video' : 'modal-video'}
+        src={videoSrc}
+        poster={poster}
+        autoPlay
+        muted={background}
+        loop={background}
+        controls={!background}
+        playsInline
+        preload="metadata"
+        aria-label={title}
+        onPlay={() => setNeedsManualPlay(false)}
+        onError={handleVideoError}
+      />
+      {!background && needsManualPlay && (
+        <button
+          type="button"
+          className="video-manual-play-overlay"
+          onClick={() => {
+            const el = videoRef.current;
+            if (!el) return;
+            el.play?.().then(() => setNeedsManualPlay(false)).catch(() => {});
+          }}
+        >
+          <Play size={22} fill="currentColor" /> Putar Video
+        </button>
+      )}
+    </div>
   );
 }
 
 // Dialog Modal Pilihan Akun Google
-function GoogleAuthModal({ isOpen, onClose, onLoginSuccess }) {
+function GoogleAuthModal({ isOpen, onClose, onLoginSuccess, onSelectEmailAccount }) {
   const [customName, setCustomName] = useState('');
   const [customEmail, setCustomEmail] = useState('');
   const [googleClientId, setGoogleClientId] = useState(
     () => window.localStorage.getItem('google_client_id') || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   );
   const [showConfig, setShowConfig] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState([]);
 
-  const demoAccounts = [
-    {
-      name: 'Budi Santoso',
-      email: 'budi.santoso@gmail.com',
-      picture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-    },
-    {
-      name: 'Siti Rahmawati',
-      email: 'siti.rahmawati@gmail.com',
-      picture: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-    },
-    {
-      name: 'Duls Cinema Club',
-      email: 'duls.reviewer@gmail.com',
-      picture: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=120&q=80',
-    },
-  ];
+  useEffect(() => {
+    if (isOpen) {
+      setSavedAccounts(readRegisteredAccounts());
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1518,12 +1949,18 @@ function GoogleAuthModal({ isOpen, onClose, onLoginSuccess }) {
 
   if (!isOpen) return null;
 
-  const handleSelectDemo = (acc) => {
+  const handleSelectSavedAccount = (acc) => {
+    if (!acc.isGoogle && onSelectEmailAccount) {
+      onClose();
+      onSelectEmailAccount(acc.email);
+      return;
+    }
     onLoginSuccess({
-      id: `google-${Date.now()}`,
+      id: acc.id || `google-${Date.now()}`,
       name: acc.name,
       email: acc.email,
-      picture: acc.picture,
+      picture: acc.picture || '',
+      role: acc.role || 'user',
       isGoogle: true,
     });
     onClose();
@@ -1563,17 +2000,25 @@ function GoogleAuthModal({ isOpen, onClose, onLoginSuccess }) {
         {/* Wadah tombol Google resmi jika client id terkonfigurasi */}
         <div id="gsi-official-button" style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}></div>
 
-        <div className="google-account-list">
-          {demoAccounts.map((acc) => (
-            <button key={acc.email} className="google-account-item" onClick={() => handleSelectDemo(acc)}>
-              <img src={acc.picture} alt={acc.name} />
-              <div className="google-account-info">
-                <strong>{acc.name}</strong>
-                <span>{acc.email}</span>
-              </div>
-            </button>
-          ))}
-        </div>
+        {savedAccounts.length > 0 && (
+          <div className="google-account-list">
+            {savedAccounts.map((acc) => (
+              <button key={acc.email} className="google-account-item" onClick={() => handleSelectSavedAccount(acc)}>
+                {acc.picture ? (
+                  <img src={acc.picture} alt={acc.name} />
+                ) : (
+                  <div className="google-account-avatar" aria-hidden="true">
+                    {(acc.name || acc.email || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="google-account-info">
+                  <strong>{acc.name}</strong>
+                  <span>{acc.email}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
 
         <form className="google-custom-login" onSubmit={handleCustomSubmit}>
           <p>Atau gunakan akun Google kustom Anda:</p>
@@ -1717,7 +2162,14 @@ function App() {
     setActiveTab('Beranda');
     try {
       window.localStorage.setItem(userStorageKey, JSON.stringify(loggedInUser));
-      if (userData.token) window.localStorage.setItem(authTokenKey, userData.token);
+      if (userData.token) {
+        window.localStorage.setItem(authTokenKey, userData.token);
+      } else {
+        window.localStorage.removeItem(authTokenKey);
+      }
+      if (loggedInUser.role !== 'admin') {
+        saveRegisteredAccount(loggedInUser);
+      }
     } catch (e) {
       console.warn('Gagal simpan user ke local storage:', e);
     }
@@ -1748,7 +2200,8 @@ function App() {
       handleLoginSuccess(payload);
       setHeroPassword('');
     } catch (error) {
-      if (mainAuthMode === 'login' && heroEmail.trim().toLowerCase() === 'admin@nontonsantuy.id' && heroPassword === 'admin12345') {
+      const isNetworkError = error && error.name === 'TypeError';
+      if (isNetworkError && mainAuthMode === 'login' && heroEmail.trim().toLowerCase() === 'admin@nontonsantuy.id' && heroPassword === 'admin12345') {
         handleLoginSuccess({
           user: { id: 1, name: 'Administrator', email: 'admin@nontonsantuy.id', role: 'admin' },
           token: 'demo-admin-token'
@@ -1842,7 +2295,7 @@ function App() {
 
   // Fetch movies dari API backend Laravel (jika tersedia)
   useEffect(() => {
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+    const apiBase = getApiBaseUrl();
     const controller = new AbortController();
 
     fetch(`${apiBase}/movies`, { signal: controller.signal, headers: { Accept: 'application/json' } })
@@ -1852,56 +2305,59 @@ function App() {
       })
       .then((payload) => {
         const rows = Array.isArray(payload) ? payload : (payload.data || []);
-        if (rows.length) {
-          const apiMovies = rows.map((movie) => ({
-            id: movie.id,
-            title: movie.title,
-            genre: movie.genre || 'Drama',
-            year: Number(movie.year || new Date().getFullYear()),
-            rating: String(movie.rating ?? '0.0'),
-            duration: movie.duration || '—',
-            category: movie.category || 'Popular',
-            image: movie.image || movie.image_url || '',
-            description: movie.description || 'Belum ada sinopsis.',
-            videoUrl: movie.video_url || movie.videoUrl || '/videos/sample.mp4',
-            video_url: movie.video_url || movie.videoUrl || '/videos/sample.mp4',
-            trailerUrl: movie.trailer_url || movie.trailerUrl || '',
-            trailer_url: movie.trailer_url || movie.trailerUrl || '',
-          }));
-          const savedSubs = readSavedSubmissions()
-            .filter((s) => s.status === 'published')
-            .map((s) => ({
-              ...s,
-              image: s.image || s.image_url || s.poster || '',
-              image_url: s.image_url || s.image || s.poster || '',
-              videoUrl: s.videoUrl || s.video_url || '',
-              video_url: s.video_url || s.videoUrl || '',
-              trailerUrl: s.trailerUrl || s.trailer_url || '',
-              trailer_url: s.trailer_url || s.trailerUrl || '',
-            }));
-          const merged = [...savedSubs, ...apiMovies.filter((a) => !savedSubs.some((s) => s.id === a.id))];
-          setMovies(merged);
-          setApiStatus('connected');
+        const apiMovies = rows.map((movie) => normalizeMovie({
+          id: movie.id,
+          user_id: movie.user_id,
+          creator_name: movie.creator_name,
+          title: movie.title,
+          genre: movie.genre || 'Drama',
+          year: Number(movie.year || new Date().getFullYear()),
+          rating: String(movie.rating ?? '0.0'),
+          duration: movie.duration || '—',
+          category: movie.category || 'Popular',
+          status: movie.status || 'published',
+          image: movie.image || movie.image_url || '',
+          description: movie.description || 'Belum ada sinopsis.',
+          video_url: movie.video_url || movie.videoUrl,
+          videoUrl: movie.video_url || movie.videoUrl,
+          trailer_url: movie.trailer_url || movie.trailerUrl || '',
+          trailerUrl: movie.trailer_url || movie.trailerUrl || '',
+        })).filter(Boolean);
+
+        // Sinkronkan cache localStorage agar data dari MySQL selalu menang dan link mati dibersihkan.
+        const savedSubs = readSavedSubmissions();
+        const apiById = new Map(apiMovies.map((m) => [String(m.id), m]));
+        const cleanedSubs = savedSubs
+          .filter((s) => s && (typeof s.id === 'string' || apiById.has(String(s.id))))
+          .map((s) => apiById.get(String(s.id)) || normalizeMovie(s))
+          .filter(Boolean);
+        writeSavedSubmissions(cleanedSubs);
+
+        const cleanedCustom = readSavedCustomMovies()
+          .filter((m) => m && (typeof m.id === 'string' || apiById.has(String(m.id))))
+          .map((m) => apiById.get(String(m.id)) || normalizeMovie(m))
+          .filter(Boolean);
+        writeSavedCustomMovies(cleanedCustom);
+
+        const localOnlyPublished = cleanedSubs.filter(
+          (s) => s.status === 'published' && typeof s.id === 'string' && !apiById.has(String(s.id))
+        );
+
+        if (apiMovies.length || localOnlyPublished.length) {
+          setMovies([...apiMovies, ...localOnlyPublished]);
         } else {
           setMovies(fallbackMovies);
-          setApiStatus('connected');
         }
+        setApiStatus('connected');
       })
       .catch((error) => {
         if (error.name !== 'AbortError') {
           setApiStatus('fallback');
           const savedSubs = readSavedSubmissions()
-            .filter((s) => s.status === 'published')
-            .map((s) => ({
-              ...s,
-              image: s.image || s.image_url || s.poster || '',
-              image_url: s.image_url || s.image || s.poster || '',
-              videoUrl: s.videoUrl || s.video_url || '',
-              video_url: s.video_url || s.videoUrl || '',
-              trailerUrl: s.trailerUrl || s.trailer_url || '',
-              trailer_url: s.trailer_url || s.trailerUrl || '',
-            }));
-          setMovies([...savedSubs, ...fallbackMovies.filter((f) => !savedSubs.some((s) => s.id === f.id))]);
+            .filter((s) => s && s.status === 'published')
+            .map(normalizeMovie)
+            .filter(Boolean);
+          setMovies([...savedSubs, ...fallbackMovies.filter((f) => !savedSubs.some((s) => String(s.id) === String(f.id)))]);
         }
       });
 
@@ -1949,7 +2405,7 @@ function App() {
       return;
     }
 
-    const videoSrc = movie.videoUrl || '/videos/sample.mp4';
+    const videoSrc = sanitizeVideoUrl(movie.videoUrl || movie.video_url);
 
     try {
       setDownloadProgress((prev) => ({
@@ -1957,9 +2413,16 @@ function App() {
         [movieId]: { percent: 15, status: 'Menghubungkan ke server video...' },
       }));
 
-      // Fetch video stream/blob
-      const response = await fetch(videoSrc);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      // Fetch video stream/blob, dengan fallback ke stream backend jika URL relatif bukan file video
+      let response = await fetch(videoSrc);
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      if ((!response.ok || contentType.includes('text/html')) && videoSrc.startsWith('/videos/')) {
+        response = await fetch(toBackendStreamUrl(videoSrc));
+      }
+      const finalContentType = (response.headers.get('content-type') || '').toLowerCase();
+      if (!response.ok || finalContentType.includes('text/html')) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
       setDownloadProgress((prev) => ({
         ...prev,
@@ -1967,6 +2430,9 @@ function App() {
       }));
 
       const blob = await response.blob();
+      if (!blob.size || String(blob.type || '').toLowerCase().startsWith('text/')) {
+        throw new Error('File video tidak valid.');
+      }
 
       setDownloadProgress((prev) => ({
         ...prev,
@@ -2062,93 +2528,44 @@ function App() {
     }
   };
 
-  // Handler cepat untuk pasang/upload file video film asli langsung dari dalam player modal
-  const handleModalVideoUpload = async (file) => {
-    if (!selected || !file) return;
-    const localUrl = URL.createObjectURL(file);
-    const updated = {
-      ...selected,
-      videoUrl: localUrl,
-      video_url: localUrl,
-    };
-    setSelected(updated);
-    setMovies((prev) => prev.map((m) => m.id === selected.id ? updated : m));
-
-    // Update submissions in localStorage
-    const subs = readSavedSubmissions();
-    const subIdx = subs.findIndex((s) => s.id === selected.id);
-    if (subIdx !== -1) {
-      subs[subIdx] = { ...subs[subIdx], videoUrl: localUrl, video_url: localUrl };
-      writeSavedSubmissions(subs);
-    }
-
-    setNotice(`✓ Video "${file.name}" berhasil dipasang! Memutar film...`);
-    window.setTimeout(() => setNotice(''), 3000);
-
-    // Upload ke server di background agar permanen
-    try {
-      const serverUrl = await uploadVideoFile(file);
-      if (serverUrl) {
-        const perm = { ...selected, videoUrl: serverUrl, video_url: serverUrl };
-        setSelected(perm);
-        setMovies((prev) => prev.map((m) => m.id === selected.id ? perm : m));
-        const currentSubs = readSavedSubmissions();
-        const idx = currentSubs.findIndex((s) => s.id === selected.id);
-        if (idx !== -1) {
-          currentSubs[idx] = { ...currentSubs[idx], videoUrl: serverUrl, video_url: serverUrl };
-          writeSavedSubmissions(currentSubs);
-        }
+  // Revoke object URL sebelumnya saat modal ditutup atau berganti blob
+  useEffect(() => {
+    return () => {
+      if (selectedBlobUrl) {
+        URL.revokeObjectURL(selectedBlobUrl);
       }
-    } catch (e) {}
-  };
-
-  const handleModalVideoSetUrl = (urlToSet) => {
-    if (!selected || !urlToSet.trim()) return;
-    const cleanUrl = urlToSet.trim();
-    const updated = {
-      ...selected,
-      videoUrl: cleanUrl,
-      video_url: cleanUrl,
     };
-    setSelected(updated);
-    setMovies((prev) => prev.map((m) => m.id === selected.id ? updated : m));
-
-    const subs = readSavedSubmissions();
-    const subIdx = subs.findIndex((s) => s.id === selected.id);
-    if (subIdx !== -1) {
-      subs[subIdx] = { ...subs[subIdx], videoUrl: cleanUrl, video_url: cleanUrl };
-      writeSavedSubmissions(subs);
-    }
-    setNotice(`✓ Link video berhasil dipasang! Memutar film...`);
-    window.setTimeout(() => setNotice(''), 3000);
-  };
+  }, [selectedBlobUrl]);
 
   // Buka detail film (jika tersimpan offline, load blobUrl-nya)
   const openMovie = async (movie) => {
     if (!movie) return;
     setReviewRating(0);
     setReviewComment('');
-    setSelected(movie);
+    setSelectedBlobUrl(null);
+    const normalizedMovie = normalizeMovie(movie);
+    setSelected(normalizedMovie);
 
     // Cek apakah ada trailer resmi (YouTube / URL)
-    const hasTrailer = !!(movie.trailerUrl || movie.trailer_url);
-    const hasCustomVideo = !!(movie.videoUrl || movie.video_url) && 
-      movie.videoUrl !== '/videos/sample.mp4' && 
-      movie.video_url !== '/videos/sample.mp4';
+    const hasTrailer = !!(normalizedMovie.trailerUrl || normalizedMovie.trailer_url);
+    const hasCustomVideo = !!(normalizedMovie.videoUrl || normalizedMovie.video_url) &&
+      normalizedMovie.videoUrl !== '/videos/sample.mp4' &&
+      normalizedMovie.video_url !== '/videos/sample.mp4';
 
-    // Jika user mencantumkan trailer, utamakan langsung putar trailer YouTube!
+    // Jika user mencantumkan trailer tanpa video khusus, putar trailer dulu; sebaliknya putar film asli.
     if (hasTrailer && !hasCustomVideo) {
       setActivePlayerTab('trailer');
     } else {
       setActivePlayerTab('movie');
     }
 
-    // Cek apakah ada blob offline di IndexedDB
-    const offlineRec = await getOfflineVideo(user?.id, movie.id);
-    if (offlineRec?.blob) {
+    // Cek apakah ada blob offline yang valid di IndexedDB
+    const offlineRec = await getOfflineVideo(user?.id, normalizedMovie.id);
+    const mime = String(offlineRec?.mimeType || offlineRec?.blob?.type || '').toLowerCase();
+    if (offlineRec?.blob && offlineRec.blob.size > 0 && !mime.startsWith('text/')) {
       setSelectedBlobUrl(URL.createObjectURL(offlineRec.blob));
-    } else {
-      setSelectedBlobUrl(null);
+    } else if (offlineRec && user?.id) {
+      deleteOfflineVideo(user.id, normalizedMovie.id).catch(() => {});
     }
   };
 
@@ -2242,6 +2659,7 @@ function App() {
         onBack={() => navigateTo('browse')}
         onLogout={handleLogout}
         onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenEmailAuth={() => { setAuthEmail(''); setIsEmailAuthOpen(true); }}
       />
     );
   }
@@ -2878,6 +3296,7 @@ function App() {
                 trailerUrl={selected.trailerUrl || selected.trailer_url}
                 isTrailerMode={activePlayerTab === 'trailer'}
                 onSwitchToTrailer={() => setActivePlayerTab('trailer')}
+                onBlobError={() => setSelectedBlobUrl(null)}
               />
             </div>
 
@@ -3110,6 +3529,7 @@ function App() {
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onLoginSuccess={handleLoginSuccess}
+        onSelectEmailAccount={(email) => { setAuthEmail(email); setIsEmailAuthOpen(true); }}
       />
 
       <EmailAuthModal

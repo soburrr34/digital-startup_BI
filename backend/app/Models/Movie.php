@@ -52,6 +52,8 @@ class Movie extends Model
 
     public function toFrontendArray(): array
     {
+        $videoUrl = self::sanitizeVideoUrl($this->video_url);
+
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
@@ -73,9 +75,23 @@ class Movie extends Model
             'trailerUrl' => $this->trailer_url,
             'image' => $this->image_url,
             'description' => $this->description,
-            'video_url' => $this->video_url,
-            'videoUrl' => $this->video_url,
+            'video_url' => $videoUrl,
+            'videoUrl' => $videoUrl,
             'is_featured' => $this->is_featured,
         ];
+    }
+
+    public static function sanitizeVideoUrl(?string $url): string
+    {
+        $trimmed = trim((string) $url);
+        if (
+            $trimmed === ''
+            || str_starts_with(strtolower($trimmed), 'blob:')
+            || str_contains($trimmed, 'commondatastorage.googleapis.com/gtv-videos-bucket/sample/')
+        ) {
+            return '/videos/sample.mp4';
+        }
+
+        return $trimmed;
     }
 }
