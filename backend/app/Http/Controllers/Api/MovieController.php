@@ -9,6 +9,7 @@ use App\Models\VideoDownload;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -54,6 +55,7 @@ class MovieController extends Controller
     {
         $validated = $request->validate($this->rules());
         $validated['video_url'] = Movie::sanitizeVideoUrl($validated['video_url'] ?? null);
+        $validated['image_url'] = Movie::sanitizeImageUrl($validated['image_url'] ?? null, $validated['title']);
         $movie = Movie::create($validated);
 
         return response()->json($movie->toFrontendArray(), 201);
@@ -67,6 +69,14 @@ class MovieController extends Controller
             $validated['video_url'] = ($rawVideoUrl !== '' && !str_starts_with(strtolower($rawVideoUrl), 'blob:'))
                 ? Movie::sanitizeVideoUrl($rawVideoUrl)
                 : Movie::sanitizeVideoUrl($movie->video_url);
+        }
+        if (array_key_exists('image_url', $validated)) {
+            $rawImageUrl = trim((string) ($validated['image_url'] ?? ''));
+            $validated['image_url'] = $rawImageUrl === ''
+                ? ''
+                : (str_starts_with(strtolower($rawImageUrl), 'blob:')
+                    ? Movie::sanitizeImageUrl($movie->image_url, $validated['title'])
+                    : Movie::sanitizeImageUrl($rawImageUrl, $validated['title']));
         }
         $movie->update($validated);
 
@@ -271,6 +281,142 @@ class MovieController extends Controller
         ]);
     }
 
+    public function uploadPoster(Request $request): JsonResponse
+    {
+        $request->validate([
+            'poster' => ['required', 'file', 'max:15360'],
+        ]);
+
+        $stored = self::storePosterFile($request->file('poster'));
+        if (isset($stored['error'])) {
+            return response()->json(['message' => $stored['error']], 422);
+        }
+
+        return response()->json([
+            'message' => 'Foto poster film berhasil diunggah.',
+            'url' => $stored['url'],
+            'image_url' => $stored['image_url'],
+            'absolute_url' => $stored['absolute_url'],
+            'filename' => $stored['filename'],
+            'size' => $stored['size'],
+        ]);
+    }
+
+    public function updatePoster(Request $request, Movie $movie): JsonResponse
+    {
+        if ($request->hasFile('poster')) {
+            $request->validate(['poster' => ['required', 'file', 'max:15360']]);
+            $stored = self::storePosterFile($request->file('poster'));
+            if (isset($stored['error'])) {
+                return response()->json(['message' => $stored['error']], 422);
+            }
+            $nextImageUrl = $stored['url'];
+        } else {
+            $validated = $request->validate([
+                'image_url' => ['nullable', 'string', 'max:2048'],
+            ]);
+            $nextImageUrl = Movie::sanitizeImageUrl($validated['image_url'] ?? '', $movie->title);
+        }
+
+        $movie->update(['image_url' => $nextImageUrl]);
+
+        return response()->json([
+            'message' => "Poster film '{$movie->title}' berhasil diperbarui.",
+            'movie' => $movie->fresh()->toFrontendArray(),
+        ]);
+    }
+
+    public static function storePosterFile(UploadedFile $file): array
+    {
+        $extension = strtolower($file->getClientOriginalExtension() ?: '');
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+        if (!in_array($extension, $allowedExtensions, true)) {
+            return ['error' => 'Format foto poster tidak didukung. Gunakan file JPG, PNG, WebP, GIF, atau AVIF.'];
+        }
+
+        $detectedMime = strtolower((string) $file->getMimeType());
+        if ($detectedMime !== '' && $detectedMime !== 'application/octet-stream' && !str_starts_with($detectedMime, 'image/')) {
+            return ['error' => 'File yang diunggah bukan foto gambar yang valid.'];
+        }
+        if ($detectedMime === 'image/svg+xml') {
+            return ['error' => 'Format SVG tidak diizinkan untuk foto poster.'];
+        }
+
+        $safeBase = preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file->getClientOriginalName());
+        $filename = time() . '_' . bin2hex(random_bytes(4)) . '_' . $safeBase;
+
+        $destination = public_path('images/posters');
+        if (!file_exists($destination)) {
+            mkdir($destination, 0777, true);
+        }
+        $file->move($destination, $filename);
+
+        $fullPath = $destination . '/' . $filename;
+        $size = file_exists($fullPath) ? filesize($fullPath) : 0;
+
+        $mirrorDirs = [
+            base_path('../frontend/public/images/posters'),
+            base_path('../public/images/posters'),
+        ];
+        if (is_dir(base_path('../dist/images'))) {
+            $mirrorDirs[] = base_path('../dist/images/posters');
+        }
+        if (is_dir(base_path('../frontend/dist/images'))) {
+            $mirrorDirs[] = base_path('../frontend/dist/images/posters');
+        }
+        foreach ($mirrorDirs as $mirrorDir) {
+            if (!file_exists($mirrorDir)) {
+                @mkdir($mirrorDir, 0777, true);
+            }
+            @copy($fullPath, $mirrorDir . '/' . $filename);
+        }
+
+        $url = '/images/posters/' . $filename;
+
+        return [
+            'url' => $url,
+            'image_url' => url('api/images/posters/' . $filename),
+            'absolute_url' => url('images/posters/' . $filename),
+            'filename' => $filename,
+            'size' => $size,
+        ];
+    }
+
+    public function serveImage(Request $request, string $path): Response
+    {
+        $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+        if ($cleanPath === '' || str_contains($cleanPath, '..')) {
+            abort(404);
+        }
+
+        $baseDir = realpath(public_path('images'));
+        if (!$baseDir) {
+            abort(404);
+        }
+
+        $candidate = realpath($baseDir . DIRECTORY_SEPARATOR . $cleanPath);
+        if (!$candidate || !str_starts_with($candidate, $baseDir) || !is_file($candidate)) {
+            abort(404);
+        }
+
+        $ext = strtolower(pathinfo($candidate, PATHINFO_EXTENSION));
+        $mimeTypes = [
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'avif' => 'image/avif',
+            'svg' => 'image/svg+xml',
+        ];
+        $mime = $mimeTypes[$ext] ?? 'application/octet-stream';
+
+        return response()->file($candidate, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
     public function streamVideo(Request $request, string $path): Response
     {
         $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
@@ -376,7 +522,7 @@ class MovieController extends Controller
             'rating' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'duration' => ['nullable', 'string', 'max:40'],
             'category' => ['nullable', Rule::in(['Trending', 'Popular', 'New'])],
-            'image_url' => ['nullable', 'url', 'max:2048'],
+            'image_url' => ['nullable', 'string', 'max:2048'],
             'description' => ['nullable', 'string', 'max:5000'],
             'video_url' => ['nullable', 'string', 'max:2048'],
             'trailer_url' => ['nullable', 'string', 'max:2048'],

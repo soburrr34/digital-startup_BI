@@ -46,10 +46,12 @@ class CreatorController extends Controller
             'rating' => 0,
             'duration' => $validated['duration'] ?? '—',
             'category' => $validated['category'] ?? 'New',
-            'status' => 'pending_payment',
-            'payment_status' => 'unpaid',
-            'payment_amount' => 50000,
-            'image_url' => $validated['image_url'] ?? '',
+            'status' => 'pending_approval',
+            'payment_status' => 'paid',
+            'payment_method' => 'Gratis (Promo Launching)',
+            'payment_amount' => 0,
+            'payment_date' => now(),
+            'image_url' => Movie::sanitizeImageUrl($validated['image_url'] ?? null, $validated['title']),
             'description' => $validated['description'] ?? 'Belum ada sinopsis.',
             'video_url' => Movie::sanitizeVideoUrl($validated['video_url'] ?? null),
             'trailer_url' => $validated['trailer_url'] ?? null,
@@ -61,7 +63,7 @@ class CreatorController extends Controller
         }
 
         return response()->json([
-            'message' => 'Film berhasil diunggah. Silakan lakukan pembayaran submission fee agar dapat ditinjau admin.',
+            'message' => 'Film berhasil diunggah secara gratis! Pengajuan Anda sekarang menunggu persetujuan admin.',
             'movie' => $movie->toFrontendArray(),
         ], 201);
     }
@@ -89,19 +91,28 @@ class CreatorController extends Controller
             ? Movie::sanitizeVideoUrl($rawVideoUrl)
             : Movie::sanitizeVideoUrl($movie->video_url);
 
+        $rawImageUrl = trim((string) ($validated['image_url'] ?? ''));
+        $nextImageUrl = array_key_exists('image_url', $validated)
+            ? ($rawImageUrl === ''
+                ? ''
+                : (str_starts_with(strtolower($rawImageUrl), 'blob:')
+                    ? Movie::sanitizeImageUrl($movie->image_url, $validated['title'])
+                    : Movie::sanitizeImageUrl($rawImageUrl, $validated['title'])))
+            : Movie::sanitizeImageUrl($movie->image_url, $validated['title']);
+
         $updateData = [
             'title' => $validated['title'],
             'genre' => $validated['genre'],
             'year' => $validated['year'],
             'duration' => $validated['duration'] ?? $movie->duration,
-            'image_url' => $validated['image_url'] ?? $movie->image_url,
+            'image_url' => $nextImageUrl,
             'description' => $validated['description'] ?? $movie->description,
             'video_url' => $nextVideoUrl,
             'trailer_url' => $validated['trailer_url'] ?? $movie->trailer_url,
         ];
 
-        // Jika sebelumnya ditolak, setelah diedit otomatis kembali ke pending_approval jika sudah bayar
-        if ($movie->status === 'rejected' && $movie->payment_status === 'paid') {
+        // Jika sebelumnya ditolak, setelah diedit otomatis kembali ke pending_approval
+        if ($movie->status === 'rejected') {
             $updateData['status'] = 'pending_approval';
             $updateData['rejection_reason'] = null;
         }
@@ -110,6 +121,35 @@ class CreatorController extends Controller
 
         return response()->json([
             'message' => 'Data film berhasil diperbarui.',
+            'movie' => $movie->fresh()->toFrontendArray(),
+        ]);
+    }
+
+    public function updatePoster(Request $request, Movie $movie): JsonResponse
+    {
+        $user = $request->user();
+        if ($movie->user_id !== $user->id && $user->role !== 'admin') {
+            return response()->json(['message' => 'Anda tidak memiliki izin memperbarui poster film ini.'], 403);
+        }
+
+        if ($request->hasFile('poster')) {
+            $request->validate(['poster' => ['required', 'file', 'max:15360']]);
+            $stored = MovieController::storePosterFile($request->file('poster'));
+            if (isset($stored['error'])) {
+                return response()->json(['message' => $stored['error']], 422);
+            }
+            $nextImageUrl = $stored['url'];
+        } else {
+            $validated = $request->validate([
+                'image_url' => ['nullable', 'string', 'max:2048'],
+            ]);
+            $nextImageUrl = Movie::sanitizeImageUrl($validated['image_url'] ?? '', $movie->title);
+        }
+
+        $movie->update(['image_url' => $nextImageUrl]);
+
+        return response()->json([
+            'message' => "Poster film '{$movie->title}' berhasil diperbarui.",
             'movie' => $movie->fresh()->toFrontendArray(),
         ]);
     }
