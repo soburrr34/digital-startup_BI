@@ -98,7 +98,10 @@ class VideoPlaybackAndUploadTest extends TestCase
         ]);
 
         $res->assertCreated()
-            ->assertJsonPath('movie.video_url', '/videos/sample.mp4');
+            ->assertJsonPath('movie.video_url', '/videos/sample.mp4')
+            ->assertJsonPath('movie.status', 'pending_approval')
+            ->assertJsonPath('movie.payment_status', 'paid')
+            ->assertJsonPath('movie.payment_amount', 0);
 
         $movieId = $res->json('movie.id');
         $this->getJson("/api/movies/{$movieId}/reviews")->assertOk()->assertJsonCount(0);

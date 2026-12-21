@@ -53,6 +53,7 @@ class Movie extends Model
     public function toFrontendArray(): array
     {
         $videoUrl = self::sanitizeVideoUrl($this->video_url);
+        $imageUrl = self::sanitizeImageUrl($this->image_url, $this->title);
 
         return [
             'id' => $this->id,
@@ -73,12 +74,28 @@ class Movie extends Model
             'rejection_reason' => $this->rejection_reason,
             'trailer_url' => $this->trailer_url,
             'trailerUrl' => $this->trailer_url,
-            'image' => $this->image_url,
+            'image' => $imageUrl,
+            'image_url' => $imageUrl,
             'description' => $this->description,
             'video_url' => $videoUrl,
             'videoUrl' => $videoUrl,
             'is_featured' => $this->is_featured,
         ];
+    }
+
+    public static function sanitizeImageUrl(?string $url, ?string $title = null): string
+    {
+        $trimmed = trim((string) $url);
+        if ($trimmed === '' || str_starts_with(strtolower($trimmed), 'blob:')) {
+            return '';
+        }
+
+        $legacySpidermanDefault = 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=85';
+        if ($trimmed === $legacySpidermanDefault && $title !== null && !str_contains(strtolower($title), 'spider-man')) {
+            return '';
+        }
+
+        return $trimmed;
     }
 
     public static function sanitizeVideoUrl(?string $url): string

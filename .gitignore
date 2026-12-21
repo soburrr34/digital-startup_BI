@@ -6,5 +6,10 @@ frontend/public/videos/uploads/
 backend/public/videos/uploads/
 dist/videos/uploads/
 frontend/dist/videos/uploads/
+public/images/posters/
+frontend/public/images/posters/
+backend/public/images/posters/
+dist/images/posters/
+frontend/dist/images/posters/
 .env
 *.log
